@@ -1,1 +1,1 @@
-{"name": "agentdev", "owner": {"name": "AgentDev"}, "description": "AgentDev 저장소의 Claude Code 플러그인", "plugins": [{"name": "agentflow", "source": "./agentflow", "description": "세션 분할 운영 업무 매뉴얼"}]}
+{"name": "agentflow", "owner": {"name": "AgentFlow"}, "description": "AgentFlow 저장소의 Claude Code 플러그인", "plugins": [{"name": "agentflow", "source": "./agentflow", "description": "세션 분할 운영 업무 매뉴얼"}]}

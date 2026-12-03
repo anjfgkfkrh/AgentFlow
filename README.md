@@ -1,6 +1,6 @@
-# AgentDev
+# AgentFlow
 
-AgentDev는 Claude Code 플러그인 **agentflow**를 담은 저장소다. agentflow는 개발을 **역할별로 나눈 짧은 세션**으로 진행하게 하는 업무 매뉴얼(스킬 묶음)이다.
+AgentFlow는 Claude Code 플러그인 **agentflow**를 담은 저장소다. agentflow는 개발을 **역할별로 나눈 짧은 세션**으로 진행하게 하는 업무 매뉴얼(스킬 묶음)이다.
 
 - **목적:** 긴 세션 하나로 개발하면 대화가 쌓일수록 요청마다 보내는 토큰이 커진다. 일을 작은 세션으로 나눠 토큰을 줄인다.
 - **대가와 해결:** 세션을 나누면 앞에서 정한 것을 잊기 쉽다. 그래서 상태와 결정을 **파일에 적고**, 다음 세션은 그 파일만 읽고 시작한다.
@@ -72,8 +72,8 @@ Claude 5시간 한도를 아끼려고 worker만 OpenAI Codex CLI(ChatGPT 구독)
 Claude Code에서 마켓플레이스를 더하고 플러그인을 설치한다.
 
 ```
-/plugin marketplace add anjfgkfkrh/AgentDev
-/plugin install agentflow@agentdev
+/plugin marketplace add anjfgkfkrh/AgentFlow
+/plugin install agentflow@agentflow
 ```
 
 ## 1. 계획 — `/agentflow:plan <단계> <요구사항 문서>`
