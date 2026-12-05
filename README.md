@@ -12,20 +12,24 @@ AgentFlow는 Claude Code 플러그인 **agentflow**를 담은 저장소다. agen
 ```mermaid
 flowchart TD
     Q0["0. 요구사항 문서<br/>(사람이 plan 전에 정리)"] --> P
-    P["1. 계획<br/>/agentflow:plan 단계 요구사항문서<br/>(사람 + Opus)"] --> A{사람이 작업 목록 승인}
+    P["1. 계획<br/>/agentflow:plan 단계 요구사항문서<br/>(사람 + Opus)<br/>PLAN.md, 작업별 brief.md"] --> A{사람이 작업 목록 승인}
+    P -.->|선택| K["계획 비평<br/>(다른 모델이 읽기만)"] -.-> A
     A -->|승인| R["2. 진행<br/>/agentflow:run 단계<br/>(Sonnet, 새 세션)"]
-    R --> W["worker가 작업 하나 구현<br/>handoff.md 작성"]
-    W --> V["reviewer가 리뷰<br/>review.md 작성"]
+    R --> W["worker가 작업 하나 구현<br/>(Sonnet, 선택: Codex)<br/>체크포인트마다 커밋, handoff.md"]
+    W -->|완료| V["reviewer가 리뷰<br/>(Opus, 선택: agy 모델)<br/>작은 수정은 직접 고치고 review.md"]
     V -->|통과| N{남은 작업?}
     V -->|질문| Q["worker가 questions.md에 사실만 답함"] --> V
     V -->|"반려(되돌리기)"| U["worker가 불필요한 범위 밖 파일만 되돌림"] --> V
-    V -->|반려| D["reviewer가 진단<br/>브리프 보완 또는 모델 올림"]
+    V -->|"반려, 또는 두 번째 되돌리기"| D["reviewer가 진단<br/>브리프 보완 또는 모델 올림"]
     W -->|보고함| D
     D -->|다시 시도| W
     D -->|사람에게| H["run이 멈추고 사람에게 요약"]
+    H -.->|"사람이 브리프를 고치고 run 다시"| R
     N -->|있음| W
     N -->|없음| S{사람이 결과 승인}
-    S --> C["3. 닫기<br/>/agentflow:close 단계<br/>문서 점검, work/단계/ → 보관소<br/>기본 브랜치에 합치기"]
+    N -.->|선택| SR["단계 전체 리뷰<br/>(다른 모델이 읽기만)"] -.-> S
+    S -.->|"고칠 것 있음"| P
+    S -->|승인| C["3. 닫기<br/>/agentflow:close 단계<br/>문서 점검(docs-check), 교훈 정리(lessons)<br/>work/단계/ → 보관소<br/>기본 브랜치에 합치고 push"]
 ```
 
 사람이 직접 입력하는 것은 세 명령뿐이다: `/agentflow:plan <단계> <요구사항 문서>`, `/agentflow:run <단계>`, `/agentflow:close <단계>`. 나머지는 run이 하위 에이전트에게 맡긴다.
