@@ -12,5 +12,5 @@
 - 역할별 모델·effort와 단계 올림 순서는 `.agentflow/models.json` 한 파일에서 고친다.
 - 세션 시작: `/agentflow:plan <단계> <요구사항 문서>` → `/agentflow:run <단계>` → `/agentflow:close <단계>`. 사람이 직접 입력한다. 요구사항 문서는 사람이 plan 전에 정리해 둔다(plan은 요구사항을 정하지 않는다).
 - 과거 설계 조사는 `.agentflow/config.json`의 `archive_root` 보관소에서 한다. 하위가 기록을 모으고 상위가 지금도 유효한지 판단한다.
-- 역할별 절차는 스킬 `agentflow:plan`·`run`·`work`·`review`·`diagnose`·`lessons`·`docs-check`·`close`를 따른다.
+- 역할별 절차는 스킬 `agentflow:plan`·`run`·`work`·`review`·`diagnose`·`lessons`·`docs-check`·`close`·`agents-sync`를 따른다.
 <!-- agentflow:end -->

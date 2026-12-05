@@ -5,7 +5,7 @@ AgentFlow는 Claude Code 플러그인 **agentflow**를 담은 저장소다. agen
 - **목적:** 긴 세션 하나로 개발하면 대화가 쌓일수록 요청마다 보내는 토큰이 커진다. 일을 작은 세션으로 나눠 토큰을 줄인다.
 - **대가와 해결:** 세션을 나누면 앞에서 정한 것을 잊기 쉽다. 그래서 상태와 결정을 **파일에 적고**, 다음 세션은 그 파일만 읽고 시작한다.
 - **역할 나누기:** 설계 판단과 리뷰는 Opus, 구현은 Sonnet(필요하면 Opus까지 올림. 선택하면 OpenAI Codex), 방향과 큰 결정은 사람이 한다.
-- **강제 장치는 없다.** 권한이나 hook으로 막지 않는다. 지시를 따르게 하고, 어긴 것은 리뷰가 찾는다.
+- **강제 장치는 없다.** 작업 범위와 규칙은 권한이나 hook으로 막지 않는다. 지시를 따르게 하고, 어긴 것은 리뷰가 찾는다. Herdr로 띄우는 하위에 거는 권한 파일(아래)도 위험한 명령·비밀 파일을 막는 실수 방지 장치이고 보안 경계가 아니다.
 
 ## 한눈에 보는 흐름
 
@@ -139,10 +139,10 @@ Opus 세션을 열고 단계 이름(띄어쓰기 없는 한 단어, 예: `login-
 - 문서 경로가 없으면 계획하지 않고 멈춘다. 다시 계획할 때(`/agentflow:plan <단계>`)는 `PLAN.md`에 적어 둔 경로를 쓴다.
 - 문서만으로 작업을 나눌 수 없을 만큼 빠진 것이 많으면 빠진 것을 알려 주고 멈춘다. 작은 빈틈은 사람에게 묻고 답을 `PLAN.md`에 적는다.
 
-1. 처음 쓰는 프로젝트면 `docs/`(SPEC·DECISIONS·STATE), `work/`, `.agentflow/models.json`을 만들고 `CLAUDE.md`에 agentflow 안내 단락을 덧붙인다.
+1. 처음 쓰는 프로젝트면 `docs/`(SPEC·DECISIONS·STATE), `work/`, `.agentflow/models.json`, `.agentflow/permissions/`의 권한 파일 셋을 만들고 `CLAUDE.md`에 agentflow 안내 단락을, `.gitignore`에 세션마다 바뀌는 생성 파일 줄을 덧붙인다.
 2. 요구사항 문서를 읽고 `work/<단계>/PLAN.md`에 목표 한 줄, 문서 경로, 작업 목록을 쓴다.
 3. 작업을 **"검증 가능한 변경 하나 = 세션 하나"** 크기로 나누고 선행 순서를 정한다. 브리프를 쓰기 전에 `docs/LESSONS.md`(앞 단계들의 교훈)를 읽고, 해당 교훈은 브리프 "알려진 함정"에 옮기고 모델 배정에 쓴다.
-4. 작업마다 `brief.md`를 쓴다. 수정 가능 범위, 미리 정한 판단(이유와 버린 대안 포함), 체크포인트 1~4개, 완료 조건(검사 명령), 배정 모델이 들어간다. 그 작업에 필요한 요구사항은 브리프에 옮기고 근거가 된 문서의 절을 "볼 위치"에 적는다(worker는 브리프만 읽는다). 판단을 worker에게 넘기지 않는 것이 핵심이다.
+4. 작업마다 `brief.md`를 쓴다. 수정 가능 범위, 미리 정한 판단(이유와 버린 대안 포함), 체크포인트 1~4개, 완료 조건(검사 명령), 배정 모델, 권한 파일에 없는데 그 작업에 필요한 명령·접속이 들어간다. 그 작업에 필요한 요구사항은 브리프에 옮기고 근거가 된 문서의 절을 "볼 위치"에 적는다(worker는 브리프만 읽는다). 판단을 worker에게 넘기지 않는 것이 핵심이다.
 5. 사람이 작업 목록과 큰 결정(라이브러리, DB 구조, 외부 서비스, API 형태, 화면 동작, 비용)을 승인한다. 작업 목록이 요구사항의 무엇을 다루고 무엇을 남기는지도 함께 본다.
 6. 승인 뒤 브랜치 `af/<단계>`를 만들고 계획을 커밋한다.
 
@@ -210,11 +210,15 @@ Opus 세션을 열고 단계 이름(띄어쓰기 없는 한 단어, 예: `login-
   CLAUDE.md                    agentflow 안내 단락 (첫 plan이 덧붙임)
   .agentflow/models.json       역할별 모델·effort, 단계 올림 사다리
   .agentflow/config.json       (선택) 보관소 위치(`archive_root`), 기본 브랜치(`default_branch`)
+  .agentflow/permissions/      Herdr 하위 권한: common·worker·reviewer.json (사람이 고침), out/·codex/ (run이 만듦)
+  AGENTS.md                    (codex·agy를 쓸 때) CLAUDE.md 프로젝트 규칙을 옮긴 것 (agents-sync)
   docs/
     SPEC.md  DECISIONS.md  STATE.md    영구 문서 — close의 문서 점검이 고친다
     LESSONS.md                 단계를 넘는 교훈 — close의 교훈 정리만 고치고, plan이 읽는다
   work/<단계>/
     PLAN.md                    작업 목록과 상태 (run이 고친다)
+    plan-critique.md           (선택) plan 비평 결과
+    stage-review.md            (선택) 단계 전체 리뷰 결과
     lessons.md  docs-check.md  교훈 정리·문서 점검 결과 (reviewer, close 때)
     <작업>/
       brief.md                 지시서 (plan이 쓰고, 리뷰·진단이 보완)
@@ -224,6 +228,7 @@ Opus 세션을 열고 단계 이름(띄어쓰기 없는 한 단어, 예: `login-
       questions.md             리뷰 질문과 worker의 답
       review.md                리뷰 결과 (reviewer)
       review-revert.md         같은 시도의 첫 되돌리기 리뷰
+      result                   Herdr 하위의 결과 한 줄 (run이 읽고 지움, 추적 안 함)
       attempt-<N>/             이전 시도의 파일들
 ```
 

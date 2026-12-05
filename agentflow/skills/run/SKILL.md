@@ -73,7 +73,7 @@ argument-hint: <단계>
 - `사람`: 사람이 상태를 `대기`로 되돌리기 전에는 건드리지 않는다. 되돌리면 1번부터 이어 가고 `시도`는 이어서 센다.
 
 ## Herdr로 띄우기 (선택)
-`HC_TERMINAL_ID`가 있고 사람이 원할 때만(codex worker는 늘) 이 스킬 폴더의 `herdr.md`를 Bash `cat`으로 읽고 따른다. 결과는 하위가 쓰는 결과 파일 `<작업 폴더>/result`로 받는다(서브에이전트는 지금처럼 돌려받은 답).
+`HC_TERMINAL_ID`가 있고 사람이 원할 때만(codex worker와 agy reviewer는 늘) 이 스킬 폴더의 `herdr.md`를 Bash `cat`으로 읽고 따른다. 결과는 하위가 쓰는 결과 파일 `<작업 폴더>/result`로 받는다(서브에이전트는 지금처럼 돌려받은 답).
 
 ## 하지 않는 것
 코드 읽기, 판단, 권한 대신 승인, 기본 브랜치 merge·push.
