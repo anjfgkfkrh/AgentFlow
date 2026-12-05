@@ -13,7 +13,7 @@ AgentFlow는 Claude Code 플러그인 **agentflow**를 담은 저장소다. agen
 flowchart TD
     Q0["0. 요구사항 문서<br/>(사람이 plan 전에 정리)"] --> P
     P["1. 계획<br/>/agentflow:plan 단계 요구사항문서<br/>(사람 + Opus)<br/>PLAN.md, 작업별 brief.md"] --> A{사람이 작업 목록 승인}
-    P -.->|선택| K["계획 비평<br/>(다른 모델이 읽기만)"] -.-> A
+    P -.->|선택| K["계획 비평<br/>(다른 모델이 읽기만, 항목 목록)"] -.-> KP["plan이 항목마다 근거를 확인해<br/>반영·기각·사람에게로 처리"] -.->|"모든 항목과 처리를 함께 보임"| A
     A -->|승인| R["2. 진행<br/>/agentflow:run 단계<br/>(Sonnet, 새 세션)"]
     R --> W["worker가 작업 하나 구현<br/>(Sonnet, 선택: Codex)<br/>체크포인트마다 커밋, handoff.md"]
     W -->|완료| V["reviewer가 리뷰<br/>(Opus, 선택: agy 모델)<br/>작은 수정은 직접 고치고 review.md"]
