@@ -6,7 +6,7 @@ argument-hint: <단계>
 
 # agentflow:close: 단계 보관과 합치기
 
-사람이 단계 결과를 승인했을 때만 쓴다. `$ARGUMENTS`는 단계 이름이다. 단계 폴더나 보관 위치가 이상하면 한국어로 이유를 말하고 멈춘다. `rm -rf`는 쓰지 않는다. 아래에서 "작업 트리가 깨끗하다"는 `git status --porcelain --untracked-files=no`가 비어 있다는 뜻이다.
+사람이 단계 결과를 승인했을 때만 쓴다. `$ARGUMENTS`는 단계 이름이다. 단계 폴더나 보관 위치가 이상하면 한국어로 이유를 말하고 멈춘다. `rm -rf`는 쓰지 않는다. 아래에서 "작업 트리가 깨끗하다"는 `git status --porcelain --untracked-files=no`가 비어 있다는 뜻이다(결과 파일 `result`는 plan이 `.gitignore`에 넣어 추적하지 않는다).
 
 ## 모델 확인 (시작할 때 한 번)
 `.agentflow/models.json`(없으면 `${CLAUDE_PLUGIN_ROOT}/models.json`)의 `close` 값과 지금 세션의 모델을 비교한다. 다르면 "설정은 <모델>, 지금 세션은 <모델>입니다"라고 경고하고, 이대로 진행할지 `/model <설정 모델>`로 바꾼 뒤 다시 `/agentflow:close <단계>`를 부를지 사람에게 묻는다. 답을 받기 전에는 진행하지 않는다. 설정 effort가 `기본`이 아니면 `/effort <값>`도 함께 안내한다.
@@ -31,7 +31,7 @@ argument-hint: <단계>
 8. 보관소의 `<단계>/INDEX.md`를 쓴다. 작업마다 한 줄: ``- `<작업>/` — <review.md의 결과 줄 또는 리뷰 없음>``
 9. 보관소의 `INDEX.md`에 한 줄을 덧붙인다: ``- `<단계>/` (<날짜>) — <PLAN.md의 목표 줄>``
 10. 보관소 저장소에 커밋한다.
-11. 6번에서 파일 수를 확인한 뒤에만 프로젝트에서 `git rm -r work/<단계>`를 하고 단계 브랜치에 커밋한다. 뒤에 `git status --porcelain work/<단계>`가 비어 있어야 한다. 남아 있으면 멈추고 알린다. 그다음 `work/`가 없으면(마지막 단계를 지워 비었다) `mkdir -p work`로 다시 만든다(다음 단계의 plan·run이 쓰는 폴더다).
+11. 6번에서 파일 수를 확인한 뒤에만 프로젝트에서 `git rm -r work/<단계>`를 하고 단계 브랜치에 커밋한다. 뒤에 `git status --porcelain work/<단계>`가 비어 있어야 한다. 남아 있으면 멈추고 알린다. 무시된 파일은 `git rm`이 지우지 않으므로 `rm -f work/<단계>/*/result` 뒤 `find work/<단계> -depth -type d -empty -exec rmdir {} \;`로 빈 폴더를 지운다(보관소에는 6번 복사로 이미 있다). 그다음 `work/`가 없으면(마지막 단계를 지워 비었다) `mkdir -p work`로 다시 만든다(다음 단계의 plan·run이 쓰는 폴더다).
 12. 합친다. 작업 트리가 깨끗할 때 `git switch <기본 브랜치>`를 한다(깨끗하지 않으면 멈추고 묻는다). 기본 브랜치에 upstream이 있으면(`git rev-parse --abbrev-ref <기본 브랜치>@{u}`가 성공하면) `git pull --ff-only`를 하고, 실패하면 멈추고 알린다. upstream이 없으면 pull 없이 합친다. 그다음 `git merge --no-ff af/<단계> -m "<단계>: 단계 합치기 — <PLAN.md의 목표 줄>"`을 한다(목표 줄은 보관소 `INDEX.md`의 그 단계 줄에서 읽는다). 충돌하면 `git merge --abort`로 되돌리고 `git switch af/<단계>` 한 뒤, 충돌한 파일을 말하고 멈춘다. 충돌은 사람이 푼다. 끝나면 `work/`가 없을 때 `mkdir -p work`를 한다(11번과 같은 이유).
 13. push한다. `git remote`가 비어 있으면 건너뛰고 "원격이 없어 push 건너뜀"이라고 알린다. 원격이 하나면 그 원격에, 여럿이면 기본 브랜치의 upstream 원격에 `git push <원격> <기본 브랜치>`로 기본 브랜치만 보낸다(upstream이 없고 원격이 여럿이면 묻는다). 보관소도 `git -C <보관소> remote`가 비어 있지 않으면 같은 규칙으로 보관소의 현재 브랜치를 push한다. 거절되면 `--force`로 밀지 않고 멈춰 거절 메시지를 알린다.
 14. 끝에 사람에게 한 줄씩 알린다: 문서 점검 한 줄, 보관 위치, 합친 커밋(`git rev-parse --short HEAD`), push한 곳(또는 건너뛴 것).

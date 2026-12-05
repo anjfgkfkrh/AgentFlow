@@ -14,7 +14,7 @@ argument-hint: <단계 폴더>
 0. `docs/LESSONS.md`·`docs/DECISIONS.md`·`work/<단계>/lessons.md`에 커밋 안 된 변경이 있으면 끊긴 정리가 남긴 것이니 `git checkout -- <파일>`로 버린다(새로 생긴 파일이면 지운다. 사람이 고친 변경은 close가 맡기기 전에 걸렀다). 그다음 `docs/`를 고치기 전에 `work/<단계>/lessons.md`에 `> 정리 중`이라는 한 줄만 먼저 쓴다(커밋하지 않는다. 끊긴 뒤 다시 부른 close는 이 파일로 `docs/`의 변경이 이 정리가 남긴 것임을 안다). `docs/LESSONS.md`가 없으면 `templates/LESSONS.md`로 만든다.
 1. 재료를 읽는다. 단계 폴더 안의 작업 폴더마다(이전 시도 `attempt-<N>/` 포함):
    - `handoff.md`의 "발견한 것", `report.md`
-   - 반려된 `review.md`·`review-revert.md`의 "반려 사유 / 수정 지시"
+   - 반려된 `review.md`·`review-revert.md`의 "반려 사유 / 수정 지시", 결과와 상관없이 `review.md`의 "리뷰가 고친 것"(리뷰가 고치고 통과시킨 하위의 실수)
    - `brief.md` "알려진 함정"의 진단 줄과 리뷰 줄. `- 교훈:` 줄은 재료가 아니다(plan이 `docs/LESSONS.md`에서 옮겨 적은 것이라, 재료로 세면 교훈이 제 사본으로 자기를 확인한다)
    - 단계 폴더의 `PLAN.md`(작업별 모델/effort·시도)
 2. 먼저 `docs/LESSONS.md`의 기존 줄마다 재료와 대조한다. 브리프에 `- 교훈:`으로 그 줄을 받은 작업은 그 작업에 실제로 일어난 일로만 본다.

@@ -1,0 +1,5 @@
+{
+  "commands": { "allow": ["git", "cat"], "deny": [] },
+  "read":     { "deny": [] },
+  "write":    { "deny": [] }
+}

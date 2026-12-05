@@ -5,8 +5,25 @@ worker를 Claude 대신 OpenAI Codex CLI로 돌린다. 그 밖의 절차(시도 
 
 ## 조건
 - Herdr로만 띄운다. `HC_TERMINAL_ID`가 없으면 맡기지 않고 멈춰 사람에게 묻는다. Sonnet으로 몰래 바꾸지 않는다.
-- 처음 쓰는 폴더는 codex 신뢰 창이 뜬다. 사람이 넘긴다.
-- 샌드박스 없이 돈다(`-s danger-full-access -a never`). 명령마다 묻지 않고 막는 것도 없다(Claude worker의 auto 모드 판별도 없다). 그래서 커밋은 codex worker가 Claude worker처럼 직접 한다. 결과 한 줄은 notify가 보낸다(아래).
+- 처음 쓰는 폴더는 codex 신뢰 창이 뜰 수 있다. 사람이 넘긴다. 기본 codex(`~/.codex`)에서 이미 신뢰한 프로젝트는 권한 변환이 codex 홈에 옮겨 적어 뜨지 않는다.
+- 권한은 `herdr.md` "권한"이 만든 codex 홈(`CODEX_HOME`, `.agentflow/permissions/codex/worker/`)의 권한 프로필이다(2026-12-05 실험).
+  - 셸 명령은 샌드박스 안에서 돈다. 작업 폴더와 `.git`은 쓰고, `.agentflow/permissions/`와 그 밖은 읽기만 하고, 읽기 deny(`.env` 등)는 보이지 않는다. 네트워크는 권한 파일 `network.allow`와 브리프 `## 필요한 접속`에 적은 호스트만 열린다(없으면 네트워크 없음). 직접 TCP도 그 목록을 따르지만, 샌드박스 안의 `localhost`는 사람 컴퓨터가 아니어서 로컬 서비스(DB 등)에 직접 붙지 못한다(프록시를 따르는 `curl` 등은 `localhost`를 allow하면 닿는다).
+  - allow 명령은 묻지 않고 샌드박스 밖에서 돌고, deny 명령은 막힌다. 그 밖에 샌드박스를 벗어나려는 명령은 codex 자동 검토(`approvals_reviewer = "auto_review"`)가 판단한다.
+  - 로그인은 홈의 `auth.json` 링크로 기본 codex 것을 쓴다(샌드박스 안에서는 보이지 않는다). 세션 기록은 그 홈 `sessions/`에 쌓인다.
+  - `-s`·`-a`·`--approve-for-me`는 넘기지 않는다(권한 프로필을 덮는다).
+- 커밋은 codex worker가 Claude worker처럼 직접 한다. 결과 한 줄은 codex가 결과 파일에 쓴다(`herdr.md`).
+
+## AGENTS.md 확인 (이 run 세션에서 codex worker를 처음 띄우기 전에 한 번)
+codex는 `CLAUDE.md`를 읽지 않고 `AGENTS.md`만 읽는다. 프로젝트 루트에서 `python3 <플러그인>/scripts/agents_sync.py check`를 돌린다.
+- `같음`·`원본 없음`: 그대로 띄운다.
+- `없음`·`다름`: 멈추고 묻는다. "CLAUDE.md의 프로젝트 규칙이 AGENTS.md에 <없습니다|반영돼 있지 않습니다>. codex는 CLAUDE.md를 읽지 않습니다. agents-sync로 동기화할까요?"
+- `수동`: 사람이 쓴 AGENTS.md다. 멈추고 "agents-sync로 덮어쓸까요, 그대로 둘까요?"를 묻는다. 답이 없거나 애매하면 그대로 둔다.
+- `깨짐`: 멈추고 "CLAUDE.md의 agentflow 단락 끝 표시가 없습니다"라고 알린다. 사람이 고친 뒤 다시 본다.
+- 동기화하기로 하면 `agentflow:reviewer`에게 `models.json`의 `review` 모델·effort로 맡긴다. 지시문은 1줄 `agentflow: role=sync task=work/<단계>/agents-sync attempt=0 tier=<모델>/<effort|기본>`(그 폴더는 만들지 않는다), 2줄 `작업 폴더: .agentflow`, 3줄 `스킬: agentflow:agents-sync`, 덮어쓰기면 4줄 `덮어쓰기: 예`. 한 줄은 앞머리만 읽는다.
+  - `동기화: 완료|같음 — …`: 띄운다.
+  - `동기화: 질문 — <기록 경로>`: 사람에게 "<기록 경로>의 `## 사람에게` 절을 보고 답해 주세요"라고 묻고, 답을 그대로 같은 reviewer에게 SendMessage로 보낸 뒤 다시 한 줄을 받는다.
+  - `동기화: 사람에게|실패 — …`: 멈추고 그 줄을 사람에게 보인다.
+- 사람이 동기화하지 않기로 하면 이 세션에서는 다시 묻지 않고 띄운다.
 
 ## 띄우기
 - `<플러그인>`: 이 스킬 폴더(`skills/run/`)의 두 단계 위 폴더의 절대 경로. codex는 변수를 풀지 못하므로 실제 경로를 글자로 넣는다.
@@ -14,17 +31,17 @@ worker를 Claude 대신 OpenAI Codex CLI로 돌린다. 그 밖의 절차(시도 
 - effort는 브리프 `effort:` 값이다. `기본`이면 `-c 'model_reasoning_effort=…'`를 뺀다. 확인된 값은 `low`·`medium`·`high`.
 - `<이름>`: 작업 ID를 소문자로(hc 이름은 a-z 0-9 - _ .).
 ```
-hc run --bg --name <이름> --cwd <프로젝트> codex -m <codex 모델> -c 'model_reasoning_effort="<effort>"' -s danger-full-access -a never -c 'notify=["python3","-I","<플러그인>/scripts/codex_notify.py","<run의 $HC_TERMINAL_ID 값>"]' "<표시 줄>
+rm -f <작업 폴더>/result
+hc run --bg --name <이름> --cwd <프로젝트> env CODEX_HOME=<codex 홈> codex --strict-config -m <codex 모델> -c 'model_reasoning_effort="<effort>"' "<표시 줄>
 작업 폴더: <경로>
 [되돌리기: <review.md 경로>]
+결과 파일: <작업 폴더>/result
 먼저 <플러그인>/skills/work/codex.md 를 읽고 그대로 따라라."
 hc wait --children any
 ```
+- `<codex 홈>`: `herdr.md` "권한"을 `worker codex`로 돌려 찍힌 폴더.
 - 표시 줄은 `SKILL.md` 형식 그대로이고 `tier=codex/<effort|기본>`이다.
 - 띄운 뒤 `hc get <이름> --json`의 `argv`에 `<플러그인>` 자리가 실제 경로로 들어갔는지 한 번 본다.
 
 ## 한 줄 받기
-- 턴이 끝나면 codex가 `codex_notify.py`를 불러 마지막 답의 마지막 줄을 `hc send`로 보낸다. 받는 글은 `<hc from="…">상태: …</hc>`이고 `SKILL.md` "한 줄 읽기"대로 읽는다. 다시 보내 달라고 할 때는 `hc send <이름> "마지막 한 줄을 형식대로 다시 써라"`.
-- `hc wait`가 그 codex의 멈춤만 알리고 한 줄이 오지 않았으면:
-  - 그 터미널 `turn`이 0이면 아직 시작 중이다. 다시 기다린다.
-  - 아니면 작업 폴더 파일로 정한다: `report.md`가 있으면 `보고함`, `handoff.md` 둘째 줄이 `상태: 완료`이면 `완료`. 둘 다 없으면 `hc read <이름>`으로 화면을 보고, 권한·오류로 멈췄으면 사람에게 묻는다.
+`herdr.md`의 "결과 받기"대로 받는다. 끝내기도 `herdr.md`대로다.

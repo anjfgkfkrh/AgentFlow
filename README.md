@@ -64,8 +64,64 @@ Claude 5시간 한도를 아끼려고 worker만 OpenAI Codex CLI(ChatGPT 구독)
     ]
   }
   ```
-- **다른 점:** codex는 샌드박스 없이(`-s danger-full-access -a never`) 돈다. 명령마다 묻지 않고 막는 것도 없으니 믿는 프로젝트에서만 켠다. 커밋은 Claude worker처럼 codex가 체크포인트마다 직접 하고, 결과 한 줄은 codex가 턴을 끝낼 때 `scripts/codex_notify.py`가 run에게 보낸다. 처음 쓰는 폴더는 codex 신뢰 창이 뜬다. 사람이 넘긴다.
+- **다른 점:** codex는 권한 파일(아래 "권한 파일")로 만든 codex 홈(`.agentflow/permissions/codex/worker/`)의 샌드박스 안에서 돈다. 작업 폴더와 `.git`만 쓰고, 네트워크는 권한 파일·브리프에 적은 호스트만 열린다(없으면 없음). 샌드박스를 벗어나려는 명령은 codex 자동 검토가 판단한다. 로그인은 기본 codex(`~/.codex/auth.json`) 링크를 쓴다. 커밋은 Claude worker처럼 codex가 체크포인트마다 직접 하고, 결과 한 줄은 codex가 작업 폴더의 `result` 파일에 쓰고 run이 읽는다. 처음 쓰는 폴더는 codex 신뢰 창이 뜬다. 사람이 넘긴다.
 - **사용량:** codex 사용량은 codex 화면 아래 줄(`5h …% left`)에서 본다.
+
+### 권한 파일 (Herdr 하위)
+
+Herdr로 띄우는 하위(worker, reviewer)의 권한을 프로젝트 파일로 관리한다. 설정하지 않아도 기본값으로 돈다. 보안 경계가 아니라 실수를 줄이는 장치다.
+
+- **파일:** 첫 plan이 `.agentflow/permissions/`에 `common.json`(모든 역할)·`worker.json`·`reviewer.json`(review·diagnose)을 플러그인 템플릿에서 복사한다. 그 뒤로는 이 파일들만 쓰므로 프로젝트 권한은 여기서 고친다.
+  ```json
+  { "commands": { "allow": ["docker compose"], "deny": ["git push", "sudo", "rm -rf"] },
+    "read": { "deny": [".env", "secrets/"] }, "write": { "deny": ["infra/"] },
+    "network": { "allow": ["api.upbit.com", "**.supabase.co"], "deny": [] } }
+  ```
+  - 명령은 앞 단어로 적는다(`*`·셸 기호 없이). 경로는 프로젝트 루트 기준의 정확한 파일이나 폴더(`/`로 끝)다. agy가 글롭을 받지 않아서다.
+  - 접속(`network`)은 호스트만 적는다(`https://`·경로·포트 없이, `*.`은 하위 도메인만, `**.`은 그 호스트와 하위 도메인). codex는 적힌 호스트만 열리고 직접 TCP도 그 목록을 따른다(없으면 네트워크 없음). agy는 `read_url(호스트)`로 바꾸며 그 호스트의 하위 도메인까지 열린다. Claude Code는 원래 네트워크가 열려 있고, 접속 allow·deny 모두 적용되지 않는다(deny도 막지 못한다). codex 샌드박스 안의 `localhost`는 사람 컴퓨터가 아니어서 로컬 DB 등에 직접 붙지 못한다. ssh와 로컬 DB는 접속 칸이 아니라 명령 allow로 연다(`ssh devbox`, `npm test` 등). 그 명령은 codex 샌드박스 밖에서 돌고, 앞 단어가 정확히 같아야 맞는다(옵션을 끼우면 안 맞는다).
+  - 판정: allow는 묻지 않고 실행, deny는 거부, 그 밖은 auto(codex는 자동 검토)가 판단한다. 읽기·쓰기는 원래 허용되고 deny만 적는다.
+- **작업별:** 브리프 `## 필요한 명령`·`## 필요한 접속`(plan이 씀)은 그 작업의 worker·reviewer에 allow로 더한다. deny는 풀지 못한다.
+- **합치기:** 역할 파일이 common deny와 같은 항목을 allow하면 그 역할에서는 빠진다. 브리프가 deny를 풀려 하거나 넓은 deny 안에 좁은 allow가 있으면 run이 멈추고 묻는다.
+- run이 띄울 때마다 `scripts/permissions.py build`가 하네스별 설정(`out/`의 Claude·agy `--settings` 파일, `codex/<역할>/` codex 홈)을 만든다. `.agentflow/permissions/`는 하위가 쓰지 못한다.
+- 알려진 빈틈: allow한 인터프리터(`python3` 등)로 읽기 deny를 피할 수 있다. 서브에이전트 모드(기본)에는 적용되지 않는다(run 세션의 권한을 쓴다).
+- **프로젝트 규칙(AGENTS.md):** codex는 `CLAUDE.md`를 읽지 않고 `AGENTS.md`만 읽는다. run은 codex worker를 처음 띄우기 전에 `scripts/agents_sync.py check`로 CLAUDE.md의 프로젝트 규칙(agentflow 단락 제외)과 AGENTS.md 첫 줄의 해시를 비교하고, 다르거나 없으면 멈춰 `agentflow:agents-sync`로 동기화할지 묻는다. 동기화는 codex가 옮기고 줄마다 처리(그대로·바꿈·뺌·충돌)를 설명하면 Opus가 확인해 쓴다. 충돌(예: 사람 확인을 요구하는 규칙)은 사람에게 묻는다. 사람이 쓴 AGENTS.md(해시 줄 없음)는 묻지 않고 덮어쓰지 않는다. 직접 부를 수도 있다: `/agentflow:agents-sync`.
+
+### 선택: 작업 리뷰를 agy 모델로 (실험)
+
+작업 리뷰(`agentflow:review`)만 Antigravity CLI(`agy`)의 모델로 돌릴 수 있다. 진단과 close의 reviewer는 그대로 Claude다.
+
+- **준비:** agy 설치와 로그인, Herdr(`hc`). agy reviewer는 Herdr로만 띄운다.
+- **켜기:** 프로젝트 `.agentflow/models.json`의 `review.model`을 `agy:<모델>`로 바꾼다(예: `agy:claude-opus-5-5-medium`, 목록은 `agy models`). effort는 모델 이름에 들어 있다.
+- **다른 점:**
+  - 플러그인을 agy에 설치하지 않는다. run이 첫 프롬프트로 `skills/review/agy.md`를 읽게 한다.
+  - 권한은 `--mode auto`에 권한 파일(reviewer)로 만든 이 세션 전용 규칙을 더한다. agy 셸은 샌드박스라서 git 쓰기는 샌드박스 밖 실행을 요청하고, 그 판단은 agy auto 모드가 한다.
+  - Herdr가 agy의 일하는 상태를 보지 못하므로 run은 결과 파일이 생길 때까지 기다린다.
+  - agy는 `AGENTS.md`를 읽으므로 codex처럼 AGENTS.md 확인을 거친다.
+- **사용량:** `agy usage`로 본다.
+- 확인 결과: agy Opus medium으로 질문, 되돌리기, 반려, 통과 뒤 다음 브리프 고치기를 확인했다(2026-12-05). Gemini 모델은 아직 확인하지 않았다.
+
+### 선택: plan 비평을 다른 모델로
+
+plan(Opus)이 계획과 브리프를 다 쓴 뒤, 사람에게 보이기 전에 다른 모델(예: Gemini Neon)이 읽기만 하고 빠진 요구사항·작업 사이 충돌·검증할 수 없는 완료 조건·모호한 점을 목록으로 낸다. 판정과 반영은 plan이 하고, 사람은 모든 항목과 그 처리(반영·기각·사람에게)를 함께 본다.
+
+- **준비:** Antigravity CLI(`agy`) 설치와 로그인(Google AI Pro 구독은 Antigravity 안에서만 쓰인다). 모델 이름은 `agy models`. Claude 모델도 고를 수 있지만 agy의 Claude 한도를 많이 쓴다(Opus 리뷰 한 번에 주간 약 12%p).
+- **켜기:** 프로젝트 `.agentflow/models.json`에 한 줄을 더한다. 키가 없으면 꺼진다(기본).
+  ```json
+  "critique": {"model": "gemini-4-neon-medium"}
+  ```
+- **다른 점:** agy를 셸 명령과 파일 쓰기를 막는 설정으로 돌려 파일을 고치지 않는다. 결과는 `work/<단계>/plan-critique.md`이고 계획과 함께 커밋된다. 한 계획에 한 번만 부르고, 실패하면 비평 없이 올린다고 알린다. 절차는 `skills/plan/critique.md`.
+- **사용량:** `agy usage`.
+
+### 선택: 단계 전체 리뷰를 다른 모델로
+
+작업별 리뷰는 자기 작업의 diff만 봐서 작업 사이의 문제와 요구사항 대비 빠진 것을 놓친다. 모든 작업이 통과하면 run이 단계 전체 diff(`work/` 제외)를 만들어 다른 모델에게 읽기만 시킨다. 비평가는 작업 사이 문제·요구사항 빠짐·버그를 적고, 모호한 점은 "사람에게 묻기"에 질문으로 남긴다. 판정·수정은 하지 않고 run도 내용을 읽지 않는다. 사람이 결과를 승인할 때 `work/<단계>/stage-review.md`를 보고, 고칠 것이 있으면 `/agentflow:plan <단계>`로 작업을 더한다.
+
+- **준비·사용량:** 위 plan 비평과 같다(`agy`, `agy usage`).
+- **켜기:** 프로젝트 `.agentflow/models.json`에 한 줄을 더한다. 키가 없으면 꺼진다(기본).
+  ```json
+  "stage-review": {"model": "gemini-4-neon-medium"}
+  ```
+- 절차는 `skills/run/stage-review.md`.
 
 ## 처음 준비 (한 번만)
 
@@ -103,7 +159,7 @@ Opus 세션을 열고 단계 이름(띄어쓰기 없는 한 단어, 예: `login-
 
 | 결과 | 뜻 | 다음 |
 |---|---|---|
-| `통과` | 문제없음 | reviewer가 다음 브리프를 맞추고 커밋. 영구 문서는 close가 반영한다. 다음 작업으로 |
+| `통과` | 문제없음(reviewer가 작은 수정을 직접 고쳐 끝낸 경우 포함. 고친 것은 `review.md` "리뷰가 고친 것"에 남김) | reviewer가 다음 브리프를 맞추고 커밋. 영구 문서는 close가 반영한다. 다음 작업으로 |
 | `질문` | 범위 밖 파일을 고쳤는데 인계에 기록이 없음 | worker가 `questions.md`에 사실(언제, 왜, 안 바꾸면 무엇이 깨지나)만 답하고 리뷰를 이어 감 |
 | `반려(되돌리기)` | 범위 밖 변경이 불필요·실수였고 문제는 그것뿐 | worker가 그 파일만 되돌리고 다시 리뷰 |
 | `반려` | 그 밖의 문제 | 진단으로 |
@@ -130,8 +186,8 @@ Opus 세션을 열고 단계 이름(띄어쓰기 없는 한 단어, 예: `login-
 ### 하위를 띄우는 방법
 
 - **기본: 서브에이전트.** Claude Code만 있으면 된다.
-- **선택: Herdr.** 사람이 원하면 별도 터미널 세션으로 띄워 옆에서 지켜보고 끼어들 수 있다.
-- **codex worker는 늘 Herdr.** 위 "선택: worker를 Codex로" 참고.
+- **선택: Herdr.** 사람이 원하면 별도 터미널 세션으로 띄워 옆에서 지켜보고 끼어들 수 있다. 하위는 결과 한 줄을 작업 폴더의 `result` 파일에 쓰고 run이 읽으므로, 하네스와 상관없이 같은 방식으로 받는다.
+- **codex worker와 agy reviewer는 늘 Herdr.** 위 "선택: worker를 Codex로", "선택: 작업 리뷰를 agy 모델로" 참고.
 
 ## 3. 닫기 — `/agentflow:close <단계>`
 

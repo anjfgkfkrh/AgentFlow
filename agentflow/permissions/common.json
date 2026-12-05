@@ -1,0 +1,5 @@
+{
+  "commands": { "allow": [], "deny": ["git push", "sudo", "rm -rf"] },
+  "read":     { "deny": [".env"] },
+  "write":    { "deny": [] }
+}
