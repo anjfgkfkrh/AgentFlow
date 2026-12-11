@@ -231,6 +231,13 @@ def git_config():
     return [p for p in (home / ".gitconfig", xdg) if p.exists()]
 
 
+def node_install():
+    """node 설치 폴더(nvm 등 사람 홈 아래)를 읽게 연다. allow 밖 node·pnpm은 샌드박스 안에서 돈다
+    (없으면 nvm의 pnpm이 127, 2026-12-11)."""
+    exe = shutil.which("node")
+    return [Path(os.path.realpath(exe)).parents[1]] if exe else []
+
+
 def resolv():
     """transparent_tcp는 /etc/resolv.conf를 읽어야 선다(2026-12-05 실측). 링크 대상 폴더도 연다."""
     real = Path(os.path.realpath("/etc/resolv.conf"))
@@ -265,13 +272,8 @@ def codex(m, root, role):
     paths = {".": "write", ".git": "write"}
     for p in m["write"]:
         paths[p.rstrip("/")] = "read"
-    for p in m["read"]:
-        # 없는 경로에 deny를 걸면 샌드박스가 가리려고 빈 파일을 만든다(빈 .env가 생김).
-        # 셸이 시작할 때 있는 것만 가리므로 없는 경로는 넣지 않는다.
-        if (root / p).exists():
-            paths[p.rstrip("/")] = "deny"
-        else:
-            paths.pop(p.rstrip("/"), None)
+    # 읽기 deny(m["read"])는 넣지 않는다. 파일 deny가 하나라도 있으면 allow 명령도 샌드박스 안에서 돌아
+    # (2026-12-11 실측, codex 0.177.1) pnpm·ssh 같은 allow 명령이 사람 셸처럼 돌지 못한다. 사람이 고른 쪽.
     net = bool(m["net_allow"])
     lines = ['approval_policy = "on-request"', 'approvals_reviewer = "auto_review"',
              'default_permissions = "agentflow"', ""]
@@ -281,6 +283,7 @@ def codex(m, root, role):
              '":minimal" = "read"', f'{json.dumps(str(install))} = "read"', f'{json.dumps(str(home))} = "read"',
              f'{json.dumps(str(TEMPLATES.parent))} = "read"',  # 플러그인: codex worker가 work/codex.md·SKILL.md를 읽는다
              *[f'{json.dumps(str(g))} = "read"' for g in git_config()],
+             *[f'{json.dumps(str(n))} = "read"' for n in node_install()],
              *([f'{json.dumps(str(r))} = "read"' for r in resolv()] if net else []),
              "", '[permissions.agentflow.filesystem.":workspace_roots"]']
     lines += [f"{json.dumps(p)} = {json.dumps(v)}" for p, v in paths.items()]

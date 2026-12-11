@@ -7,8 +7,8 @@ worker를 Claude 대신 OpenAI Codex CLI로 돌린다. 그 밖의 절차(시도 
 - Herdr로만 띄운다. `HC_TERMINAL_ID`가 없으면 맡기지 않고 멈춰 사람에게 묻는다. Sonnet으로 몰래 바꾸지 않는다.
 - 처음 쓰는 폴더는 codex 신뢰 창이 뜰 수 있다. 사람이 넘긴다. 기본 codex(`~/.codex`)에서 이미 신뢰한 프로젝트는 권한 변환이 codex 홈에 옮겨 적어 뜨지 않는다.
 - 권한은 `herdr.md` "권한"이 만든 codex 홈(`CODEX_HOME`, `.agentflow/permissions/codex/worker/`)의 권한 프로필이다(2026-12-05 실험).
-  - 셸 명령은 샌드박스 안에서 돈다. 작업 폴더와 `.git`은 쓰고, `.agentflow/permissions/`와 그 밖은 읽기만 하고, 읽기 deny(`.env` 등)는 보이지 않는다. 네트워크는 권한 파일 `network.allow`와 브리프 `## 필요한 접속`에 적은 호스트만 열린다(없으면 네트워크 없음). 직접 TCP도 그 목록을 따르지만, 샌드박스 안의 `localhost`는 사람 컴퓨터가 아니어서 로컬 서비스(DB 등)에 `localhost`로 직접 붙지 못한다(프록시를 따르는 `curl` 등은 `localhost`를 allow하면 닿는다). 그런 서비스는 클라이언트 명령 allow(샌드박스 밖에서 돈다)나 사람 컴퓨터의 LAN IP 접속 allow로 연다.
-  - allow 명령은 묻지 않고 샌드박스 밖에서 돌고, deny 명령은 막힌다. 그 밖에 샌드박스를 벗어나려는 명령은 codex 자동 검토(`approvals_reviewer = "auto_review"`)가 판단한다.
+  - 셸 명령은 샌드박스 안에서 돈다. 작업 폴더와 `.git`은 쓰고, `.agentflow/permissions/`와 그 밖은 읽기만 한다. 권한 파일의 읽기 deny(`.env` 등)는 codex에는 넣지 않는다. 파일 deny가 하나라도 있으면 allow 명령도 샌드박스 안에서 돌기 때문이다(2026-12-11 실측). 그래서 codex worker는 `.env`를 읽을 수 있다. 사람 홈 아래 node(nvm 등)는 설치 폴더를 읽기로 연다. 네트워크는 권한 파일 `network.allow`와 브리프 `## 필요한 접속`에 적은 호스트만 열린다(없으면 네트워크 없음). 직접 TCP도 그 목록을 따르지만, 샌드박스 안의 `localhost`는 사람 컴퓨터가 아니어서 로컬 서비스(DB 등)에 `localhost`로 직접 붙지 못한다(프록시를 따르는 `curl` 등은 `localhost`를 allow하면 닿는다). 그런 서비스는 클라이언트 명령 allow(샌드박스 밖에서 돈다)나 사람 컴퓨터의 LAN IP 접속 allow로 연다.
+  - allow 명령은 묻지 않고 샌드박스 밖에서 돌고(사람 셸과 같은 PATH·네트워크·`/tmp`), deny 명령은 막힌다. 그 밖에 샌드박스를 벗어나려는 명령은 codex 자동 검토(`approvals_reviewer = "auto_review"`)가 판단한다.
   - 로그인은 홈의 `auth.json` 링크로 기본 codex 것을 쓴다(샌드박스 안에서는 보이지 않는다). 세션 기록은 그 홈 `sessions/`에 쌓인다.
   - `-s`·`-a`·`--approve-for-me`는 넘기지 않는다(권한 프로필을 덮는다).
 - 커밋은 codex worker가 Claude worker처럼 직접 한다. 결과 한 줄은 codex가 결과 파일에 쓴다(`herdr.md`).
