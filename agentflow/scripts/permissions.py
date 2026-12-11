@@ -280,7 +280,8 @@ def codex(m, root, role):
     if net:
         lines += ["[features]", "network_proxy = true", ""]
     lines += ["[permissions.agentflow.filesystem]",
-             '":minimal" = "read"', f'{json.dumps(str(install))} = "read"', f'{json.dumps(str(home))} = "read"',
+             '":minimal" = "read"', '"/tmp" = "write"',  # 없으면 샌드박스에 /tmp가 없어 mkdtemp가 ENOENT(2026-12-11)
+             f'{json.dumps(str(install))} = "read"', f'{json.dumps(str(home))} = "read"',
              f'{json.dumps(str(TEMPLATES.parent))} = "read"',  # 플러그인: codex worker가 work/codex.md·SKILL.md를 읽는다
              *[f'{json.dumps(str(g))} = "read"' for g in git_config()],
              *[f'{json.dumps(str(n))} = "read"' for n in node_install()],
