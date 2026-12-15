@@ -38,7 +38,7 @@ argument-hint: <단계>
 6. `agentflow:reviewer`(`스킬: agentflow:diagnose`)에게 `models.json`의 `diagnose` 모델·effort로 맡긴다. 상태 `보고`(하위 보고) 또는 `반려`일 때다.
    - `진단: 사람에게 — …`이면 상태 `사람`으로 고치고 멈춘 뒤 사람에게 요약한다. 요약에 할 일을 쓴다: `brief.md`를 고치고(또는 `/agentflow:plan <단계>`로 다시 계획하고) 그 작업의 `PLAN.md` 상태를 `대기`로 되돌린 뒤 `/agentflow:run <단계>`를 다시 부른다. `시도`는 이어서 센다.
    - 아니면 보완된 `brief.md`의 `모델:`·`effort:`로 3번부터 새 worker를 맡긴다.
-7. 모든 작업이 `통과`면, `models.json`에 `stage-review` 키가 있을 때만 이 스킬 폴더의 `stage-review.md`대로 다른 모델에게 단계 전체 리뷰를 맡긴다(키가 없으면 건너뛴다). 그 뒤 멈추고 사람에게 요약한다. 작업마다 상태·시도·`review.md` 경로만 쓴다. 읽지 않은 내용은 말하지 않는다. 결과 승인과 `/agentflow:close <단계>`는 사람이 한다.
+7. 모든 작업이 `통과`면, `models.json`에 `stage-review` 키가 있을 때만 이 스킬 폴더의 `stage-review.md`대로 다른 모델에게 단계 전체 리뷰를 맡긴다(키가 없으면 건너뛴다). 그 뒤 멈추고 사람에게 요약한다. 작업마다 상태·시도·`review.md` 경로만 쓴다. 읽지 않은 내용은 말하지 않는다. 단계 전체 리뷰를 했으면 `stage-review.md` 끝 절의 안내대로 `/agentflow:fix <단계>`도 알린다. 결과 승인과 `/agentflow:close <단계>`는 사람이 한다.
 
 ## 멈추고 사람에게 묻는 경우
 올릴지는 diagnose가 정한다(재시도 횟수·opus 단계·큰 결정 판단 포함). run은 다음 경우에만 멈춘다.

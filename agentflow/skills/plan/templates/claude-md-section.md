@@ -10,7 +10,7 @@
 - 영구 문서(`docs/`)는 상위만 고친다. 하위는 자기 작업 폴더(`work/<단계>/<작업>/`)만 쓴다.
 - 문서 찾기: `grep -r -m1 "^> 읽는 때" <폴더> | sort`. 문서는 통째로 읽지 말고 필요한 장만 본다.
 - 역할별 모델·effort와 단계 올림 순서는 `.agentflow/models.json` 한 파일에서 고친다.
-- 세션 시작: `/agentflow:plan <단계> <요구사항 문서>` → `/agentflow:run <단계>` → `/agentflow:close <단계>`. 사람이 직접 입력한다. 요구사항 문서는 사람이 plan 전에 정리해 둔다(plan은 요구사항을 정하지 않는다).
+- 세션 시작: `/agentflow:plan <단계> <요구사항 문서>` → `/agentflow:run <단계>` → `/agentflow:close <단계>`. 사람이 직접 입력한다. 요구사항 문서는 사람이 plan 전에 정리해 둔다(plan은 요구사항을 정하지 않는다). 단계 리뷰 항목이나 알려진 문제를 고칠 때는 `/agentflow:fix <단계>` 또는 `/agentflow:fix --issues <번호들>`.
 - 과거 설계 조사는 `.agentflow/config.json`의 `archive_root` 보관소에서 한다. 하위가 기록을 모으고 상위가 지금도 유효한지 판단한다.
-- 역할별 절차는 스킬 `agentflow:plan`·`run`·`work`·`review`·`diagnose`·`lessons`·`docs-check`·`close`·`agents-sync`를 따른다.
+- 역할별 절차는 스킬 `agentflow:plan`·`run`·`work`·`review`·`diagnose`·`lessons`·`docs-check`·`close`·`fix`·`agents-sync`를 따른다.
 <!-- agentflow:end -->

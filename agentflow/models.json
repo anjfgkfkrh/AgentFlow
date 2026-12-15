@@ -4,6 +4,7 @@
   "review":   {"model": "opus",   "effort": "기본"},
   "diagnose": {"model": "opus",   "effort": "기본"},
   "close":    {"model": "sonnet", "effort": "기본"},
+  "fix":      {"model": "opus",   "effort": "기본"},
   "codex":    {"model": "gpt-6.2-sol"},
   "work": {
     "default": {"model": "sonnet", "effort": "medium"},
