@@ -8,6 +8,7 @@
       claude는 `<경로>\t<uuid>`를 찍는다. 그 uuid로 `claude --session-id <uuid>`를 띄운다.
   python3 sessions.py record <찍은 파일> --project <프로젝트> [--stage <단계>] --name <이름>
       띄운 뒤(첫 턴이 끝난 뒤) 새로 생긴 세션을 장부에 적고 `기록: <n>개`를 찍는다.
+      claude는 mark의 uuid만 적는다. 그 세션 파일이 없으면 stderr에 `없음: <uuid>`를 쓴다.
   python3 sessions.py list [--project P] [--stage S] [--tag agentflow|test]
       맞는 장부 줄을 `<번호>\t<하네스>\t<날짜 시각>\t<제목>`으로 찍는다. 이미 사라진 세션은
       장부에서 빼고 stderr에 `없음: <id>`를 쓴다.
@@ -227,6 +228,8 @@ def cmd_record(a):
     harness, home = snap["harness"], snap["home"]
     if harness == "claude":
         new = [snap["uuid"]]
+        if claude_file(snap["uuid"]) is None:
+            print(f"없음: {snap['uuid']} (claude를 --session-id로 띄웠는지 본다)", file=sys.stderr)
     else:
         new = sorted(existing_ids(harness, Path(home) if home else None) - set(snap["ids"]))
     tag = "test" if os.environ.get("AGENTFLOW_SESSION_TAG") == "test" else "agentflow"

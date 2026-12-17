@@ -245,6 +245,7 @@ Opus 세션을 열고 단계 이름(띄어쓰기 없는 한 단어, 예: `login-
 
 하위(Herdr로 띄운 Claude·codex worker·agy reviewer)와 plan 비평·단계 리뷰의 agy는 하네스마다 대화 기록을 남겨 "이어 하기" 목록에 쌓인다. 그래서 띄울 때마다 `scripts/sessions.py`가 그 세션을 장부 `~/.agentflow/sessions.jsonl`에 적고(`AGENTFLOW_HOME`으로 바꾼다), 정리할 때 장부에 있는 세션만 제목과 함께 보이고 묻는다. 묻지 않고 지우지 않는다.
 
+- worker가 작업 중 직접 실행한 하네스(사실 수집 스크립트, 실제 호출 테스트)의 세션도 worker가 같은 장부에 적는다. 적지 못한 것은 `handoff.md`에 남는다.
 - close는 끝에 그 단계의 세션을, `fix --issues`는 끝에 그 입구의 세션을 묻는다. 남길 번호를 적으면 그것만 남기고(장부에서는 빠진다) 나머지를 지운다.
 - 그 밖에 남은 것(거절한 계획의 비평, 닫지 않은 단계)은 Claude에게 "세션 정리"를 부탁하면 `python3 <플러그인>/scripts/sessions.py list`로 모두 보이고 묻는다.
 - 테스트로 세션을 띄울 때는 `AGENTFLOW_SESSION_TAG=test`를 두면 `test` 태그로 적힌다. close는 `test` 줄을 묻지 않는다. `list --tag test`·`clean --tag test`로 따로 정리한다. 직접 띄우는 테스트 세션도 `mark`(띄우기 전)·`record`(띄운 뒤)로 감싸 적는다.

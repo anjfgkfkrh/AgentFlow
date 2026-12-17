@@ -304,7 +304,11 @@ def codex(m, root, role):
 
     def rule(w, decision):
         return f"prefix_rule(pattern = {json.dumps(list(w), ensure_ascii=False)}, decision = \"{decision}\")"
-    rules = [rule(a, "allow") for a in m["allow"]] + [rule(d, "forbidden") for d in m["deny"]]
+    allow = list(m["allow"])
+    if role == "worker":  # 작업 중 띄운 하네스 세션을 장부(~/.agentflow, 샌드박스 밖)에 적는다. 지우기(clean)는 열지 않는다
+        script = str(Path(__file__).resolve().parent / "sessions.py")
+        allow += [("python3", script, "mark"), ("python3", script, "record")]
+    rules = [rule(a, "allow") for a in allow] + [rule(d, "forbidden") for d in m["deny"]]
     (home / "rules" / "agentflow.rules").write_text("\n".join(rules) + "\n", encoding="utf-8")
     return home
 

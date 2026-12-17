@@ -27,6 +27,14 @@ argument-hint: <작업 폴더>
 
 하나라도 아니면 멈추고 `report.md`(`templates/report.md`)에 사실만 쓴다: 재현 방법, 오류 출력, 시도한 것. 원인 짐작은 사실 칸에 쓰지 않는다. 짐작이 있으면 "추정 (미확인)" 칸에만, 무엇을 하면 맞는지 알 수 있는지와 함께 쓴다(확인 방법을 댈 수 없는 짐작은 쓰지 않는다). 혼자 2회 시도해 안 되는 경우도 같다. 쓰고 나면 답을 기다리지 말고 `상태: 보고함 — <report.md 경로>`로 끝낸다.
 
+## 하네스를 실행할 때
+작업 중 실제 `claude`·`codex`·`agy`를 실행하면(직접, 수집 스크립트, 실제 호출 테스트 모두) 사람의 "이어 하기" 목록에 세션이 남는다. close가 묻고 지울 수 있게 장부에 적는다.
+- 실행 바로 전: `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sessions.py" mark <claude|codex|agy>`. 찍힌 첫 칸이 `<찍은 파일>`이다. codex 세션이 다른 codex 홈에 남으면 `--home <codex 홈>`을 붙인다.
+- 끝난 뒤(실패해도): `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/sessions.py" record <찍은 파일> --project <프로젝트 절대 경로> --stage <단계> --name <작업>-harness`. `<단계>`는 작업 폴더 `work/<단계>/…`의 둘째 마디다. `AGENTFLOW_SESSION_TAG`는 바꾸지 않는다(`test`로 적으면 close가 묻지 않는다).
+- codex·agy는 `mark` 한 번 뒤 여러 번 실행하고 `record` 한 번으로 모두 적어도 된다. claude는 실행마다 `mark`를 새로 하고 둘째 칸 uuid를 `--session-id <uuid>`로 넘긴다. 스크립트가 claude를 띄우면 uuid를 인자로 받아 넘기게 쓴다.
+- 세션 기록이 필요 없는 실행은 `claude -p --no-session-persistence`, `codex exec --ephemeral`로 남기지 않아도 된다. 그때는 적지 않는다.
+- uuid를 넘길 수 없거나, `record`가 `기록: 0개`·`없음:`을 찍거나, 명령이 실패하면 멈추지 않고 `handoff.md` "발견한 것"에 `- 장부에 없는 세션: <하네스> — <실행한 폴더> — <시각>`으로 적는다. 세션을 직접 지우지 않는다.
+
 ## 리뷰 질문을 받았을 때
 작업 폴더 `questions.md`를 읽고 "## 답 (하위)" 아래에 사실만 쓴다: 언제, 무엇 때문에 바꿨는지, 바꾸지 않으면 무엇이 실패하는지. 판단과 변명은 쓰지 않는다. 쓰고 나면 마지막 한 줄을 다시 돌려준다.
 
