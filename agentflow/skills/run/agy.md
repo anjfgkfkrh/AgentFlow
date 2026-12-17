@@ -1,5 +1,5 @@
 # agy reviewer 맡기기
-> 읽는 때: `models.json`의 `review` 모델이 `agy:`로 시작할 때
+> 읽는 때: run이 `pick.md`로 고른 리뷰 모델이 `agy:`로 시작할 때
 
 작업 리뷰(`agentflow:review`)를 Claude Code 대신 Antigravity CLI(`agy`)의 모델로 돌린다. 진단(`agentflow:diagnose`)은 `diagnose` 값대로 지금처럼 맡긴다. 그 밖의 절차(시도 번호, 파일 옮기기, 질문·되돌리기 갈래)는 `SKILL.md` 그대로다.
 
@@ -11,10 +11,10 @@
 
 ## 띄우기
 - `<플러그인>`: 이 스킬 폴더(`skills/run/`)의 두 단계 위 폴더의 절대 경로. agy는 변수를 풀지 못하므로 실제 경로를 글자로 넣는다.
-- `<agy 모델>`: `review.model`에서 `agy:`를 뗀 값(예: `claude-opus-5-5-medium`, 목록은 `agy models`). effort는 모델 이름에 들어 있으므로 `--effort`는 넘기지 않는다.
+- `<agy 모델>`: 고른 모델에서 `agy:`를 뗀 값(예: `claude-opus-5-5-medium`, 목록은 `agy models`). effort는 모델 이름에 들어 있으므로 `--effort`는 넘기지 않는다.
 - 표시 줄은 `SKILL.md` 형식 그대로이고 `tier=agy:<agy 모델>/기본`이다.
 - `<권한 파일>`: `herdr.md` "권한"을 `reviewer agy`로 돌려 찍힌 파일.
-- `<이름>`: 작업 ID를 소문자로 쓰고 `-rv`를 붙인다(hc 이름은 a-z 0-9 - _ .).
+- `<이름>`: `herdr.md` "띄우기"의 reviewer 이름(`<단계>-<작업>-rv` 소문자).
 ```
 rm -f <작업 폴더>/result
 hc run --bg --name <이름> --cwd <프로젝트> agy --model <agy 모델> --mode auto --settings <권한 파일> -i "<표시 줄>

@@ -1,17 +1,16 @@
 {
   "plan":     {"model": "opus",   "effort": "기본"},
   "run":      {"model": "sonnet", "effort": "기본"},
-  "review":   {"model": "opus",   "effort": "기본"},
+  "review":   [{"model": "opus",  "effort": "기본"}],
   "diagnose": {"model": "opus",   "effort": "기본"},
   "close":    {"model": "sonnet", "effort": "기본"},
   "fix":      {"model": "opus",   "effort": "기본"},
   "codex":    {"model": "gpt-6.2-sol"},
   "work": {
-    "default": {"model": "sonnet", "effort": "medium"},
-    "ladder": [
-      {"model": "sonnet", "effort": "medium"},
-      {"model": "sonnet", "effort": "high"},
-      {"model": "opus",   "effort": "medium"}
-    ]
+    "ladder": {
+      "L1": [{"model": "sonnet", "effort": "medium"}],
+      "L2": [{"model": "sonnet", "effort": "high"}],
+      "L3": [{"model": "opus",   "effort": "medium"}]
+    }
   }
 }

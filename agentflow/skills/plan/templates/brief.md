@@ -1,7 +1,7 @@
 # <작업 ID>: <제목>
-모델: <Haiku|Sonnet|Opus|Codex> / effort: <low|medium|high|xhigh|max|기본> | 선행: <앞 작업과 상태>
+모델: <L1|L2|…> 또는 <고정 모델> / effort: <값> | 선행: <앞 작업과 상태>
 
-> 위 `모델:` 줄은 값을 채워야 해석된다(haiku·sonnet·opus·codex 중 하나. codex는 run이 Codex CLI로 띄운다). 처음 값은 `.agentflow/models.json`의 `work.default`, 올릴 때는 `work.ladder`의 다음 칸.
+> 위 `모델:` 줄은 값을 채워야 해석된다. 보통은 `.agentflow/models.json` `work.ladder`의 칸 이름(처음 값은 `L1`, 올릴 때는 다음 칸. 칸 이름 뒤에 effort를 붙이지 않는다)이고 run이 칸의 후보 중 고른다(`run/pick.md`). 고정이면 `Opus / effort: high`처럼 모델(haiku·sonnet·opus·codex 중 하나. codex는 run이 Codex CLI로 띄운다)과 effort(low|medium|high|xhigh|max|기본)를 쓴다.
 
 ## 목표
 <한두 줄>

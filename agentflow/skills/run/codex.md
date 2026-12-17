@@ -1,5 +1,5 @@
 # codex worker 맡기기
-> 읽는 때: run이 맡길 브리프의 `모델:` 줄이 `codex`일 때
+> 읽는 때: run이 맡길 worker 모델이 `codex`일 때(브리프 고정 또는 `pick.md`로 고른 후보)
 
 worker를 Claude 대신 OpenAI Codex CLI로 돌린다. 그 밖의 절차(시도 번호, 파일 옮기기, 질문·되돌리기, 끝내기)는 `SKILL.md` 그대로다.
 
@@ -19,7 +19,7 @@ codex는 `CLAUDE.md`를 읽지 않고 `AGENTS.md`만 읽는다. 프로젝트 루
 - `없음`·`다름`: 멈추고 묻는다. "CLAUDE.md의 프로젝트 규칙이 AGENTS.md에 <없습니다|반영돼 있지 않습니다>. codex는 CLAUDE.md를 읽지 않습니다. agents-sync로 동기화할까요?"
 - `수동`: 사람이 쓴 AGENTS.md다. 멈추고 "agents-sync로 덮어쓸까요, 그대로 둘까요?"를 묻는다. 답이 없거나 애매하면 그대로 둔다.
 - `깨짐`: 멈추고 "CLAUDE.md의 agentflow 단락 끝 표시가 없습니다"라고 알린다. 사람이 고친 뒤 다시 본다.
-- 동기화하기로 하면 `agentflow:reviewer`에게 `models.json`의 `review` 모델·effort로 맡긴다. 지시문은 1줄 `agentflow: role=sync task=work/<단계>/agents-sync attempt=0 tier=<모델>/<effort|기본>`(그 폴더는 만들지 않는다), 2줄 `작업 폴더: .agentflow`, 3줄 `스킬: agentflow:agents-sync`, 덮어쓰기면 4줄 `덮어쓰기: 예`. 한 줄은 앞머리만 읽는다.
+- 동기화하기로 하면 `agentflow:reviewer`에게 `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/models.py candidates <프로젝트> review --claude`의 첫 줄 모델·effort로 맡긴다(없으면 멈추고 묻는다). 지시문은 1줄 `agentflow: role=sync task=work/<단계>/agents-sync attempt=0 tier=<모델>/<effort|기본>`(그 폴더는 만들지 않는다), 2줄 `작업 폴더: .agentflow`, 3줄 `스킬: agentflow:agents-sync`, 덮어쓰기면 4줄 `덮어쓰기: 예`. 한 줄은 앞머리만 읽는다.
   - `동기화: 완료|같음 — …`: 띄운다.
   - `동기화: 질문 — <기록 경로>`: 사람에게 "<기록 경로>의 `## 사람에게` 절을 보고 답해 주세요"라고 묻고, 답을 그대로 같은 reviewer에게 SendMessage로 보낸 뒤 다시 한 줄을 받는다.
   - `동기화: 사람에게|실패 — …`: 멈추고 그 줄을 사람에게 보인다.
@@ -28,8 +28,8 @@ codex는 `CLAUDE.md`를 읽지 않고 `AGENTS.md`만 읽는다. 프로젝트 루
 ## 띄우기
 - `<플러그인>`: 이 스킬 폴더(`skills/run/`)의 두 단계 위 폴더의 절대 경로. codex는 변수를 풀지 못하므로 실제 경로를 글자로 넣는다.
 - `<codex 모델>`: `.agentflow/models.json`(없으면 `<플러그인>/models.json`)의 `codex.model`.
-- effort는 브리프 `effort:` 값이다. `기본`이면 `-c 'model_reasoning_effort=…'`를 뺀다. 확인된 값은 `low`·`medium`·`high`.
-- `<이름>`: 작업 ID를 소문자로(hc 이름은 a-z 0-9 - _ .).
+- effort는 고른 후보의 effort다(run은 `PLAN.md` 그 작업 `모델/effort` 칸, fix는 `pick.md`로 고른 값). `기본`이면 `-c 'model_reasoning_effort=…'`를 뺀다. 확인된 값은 `low`·`medium`·`high`.
+- `<이름>`: `herdr.md` "띄우기"의 하위 이름(`<단계>-<작업>` 소문자).
 ```
 rm -f <작업 폴더>/result
 hc run --bg --name <이름> --cwd <프로젝트> env PATH="$PATH" CODEX_HOME=<codex 홈> codex --strict-config -m <codex 모델> -c 'model_reasoning_effort="<effort>"' "<표시 줄>

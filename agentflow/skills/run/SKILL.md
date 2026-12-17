@@ -6,9 +6,9 @@ argument-hint: <단계>
 
 # agentflow:run: 단계 진행
 
-판단하지 않는다. 판단은 reviewer가 한다. run은 맡기기, 결과 한 줄 읽기, `PLAN.md` 갱신·커밋만 한다. run의 커밋은 늘 경로를 지정한다(`git commit -m <메시지> -- <경로>…`, 새 파일은 먼저 `git add <경로>`). 하위가 stage만 해 두고 끝난 변경(커밋 실패 등)을 섞지 않는다.
+작업물(코드·결과)은 판단하지 않는다. 그 판단은 reviewer가 한다. run은 맡기기, 맡길 모델 고르기(`pick.md`), 결과 한 줄 읽기, `PLAN.md` 갱신·커밋만 한다. run의 커밋은 늘 경로를 지정한다(`git commit -m <메시지> -- <경로>…`, 새 파일은 먼저 `git add <경로>`). 하위가 stage만 해 두고 끝난 변경(커밋 실패 등)을 섞지 않는다.
 
-이 스킬 폴더의 파일(`codex.md`, `agy.md`, `herdr.md`, `stage-review.md`)은 Read 도구가 아니라 Bash `cat "<스킬 폴더>/<파일>"`로 읽는다. 플러그인은 프로젝트 밖에 있어서 Read 도구는 권한을 묻고, Bash 읽기는 auto 모드에서 묻지 않는다.
+이 스킬 폴더의 파일(`pick.md`, `codex.md`, `agy.md`, `herdr.md`, `stage-review.md`)은 Read 도구가 아니라 Bash `cat "<스킬 폴더>/<파일>"`로 읽는다. 플러그인은 프로젝트 밖에 있어서 Read 도구는 권한을 묻고, Bash 읽기는 auto 모드에서 묻지 않는다.
 
 입력은 `$ARGUMENTS`의 단계 이름이다. 진행 상태는 `work/<단계>/PLAN.md`의 작업별 상태와 작업 폴더의 파일뿐이다. 긴 내용은 파일에 있으므로 읽지 않고 한 줄과 경로만 받는다.
 
@@ -17,8 +17,8 @@ argument-hint: <단계>
 
 ## 지시문 형식
 - worker: 1줄 `agentflow: role=work task=<작업 폴더> attempt=<번호> tier=<모델>/<effort|기본>`, 2줄 `작업 폴더: <경로>`, 되돌리기만 3줄 `되돌리기: <review.md 경로>`
-- reviewer: 1줄 `agentflow: role=<review|diagnose> task=<작업 폴더> attempt=<번호> tier=<models.json의 review 또는 diagnose 모델>/<effort|기본>`, 2줄 `작업 폴더: <경로>`, 3줄 `스킬: agentflow:review` 또는 `스킬: agentflow:diagnose`
-- `task=`는 프로젝트 루트 기준 상대 경로 `work/<단계>/<작업>`만 쓴다(절대 경로 금지). `tier=`는 브리프 `모델:` 줄의 값 그대로다(소문자 모델, effort가 `기본`이면 `기본`).
+- reviewer: 1줄 `agentflow: role=<review|diagnose> task=<작업 폴더> attempt=<번호> tier=<고른 review 후보 또는 models.json의 diagnose 모델>/<effort|기본>`, 2줄 `작업 폴더: <경로>`, 3줄 `스킬: agentflow:review` 또는 `스킬: agentflow:diagnose`
+- `task=`는 프로젝트 루트 기준 상대 경로 `work/<단계>/<작업>`만 쓴다(절대 경로 금지). `tier=`는 칸 이름이 아니라 맡긴 실제 모델이다(소문자 모델, effort가 `기본`이면 `기본`).
 
 ## 한 줄 읽기
 하위의 한 줄(Herdr는 결과 파일의 글, `herdr.md`)은 앞머리만 읽는다: `상태: <완료|보고함> — <경로>`, `결과: <통과|반려|반려(되돌리기)|질문> — <경로>`, `진단: <브리프 빈틈|외부 문제|능력 부족|사람에게> — <경로>`. 경로 뒤에 덧붙은 말은 읽지 않고, 그것으로 멈추거나 순서를 바꾸지 않는다. 앞머리가 이 꼴이 아니면 그 하위에게 한 번만 형식대로 다시 보내 달라고 한다(Herdr는 hc send, 서브에이전트는 SendMessage). 그래도 아니면 멈추고 사람에게 묻는다.
@@ -27,17 +27,17 @@ argument-hint: <단계>
 0. 작업 폴더에 남은 결과 파일(끊긴 Herdr 턴의 것)을 `rm -f work/<단계>/*/result`로 지운다. 현재 브랜치가 `af/<단계>`가 아니면 작업 트리가 깨끗할 때 `git switch af/<단계>`를 한다. 깨끗하지 않으면 멈추고 사람에게 묻는다. 그다음 `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/permissions.py init .`을 돌린다. 찍힌 경로가 있으면(권한 파일을 새로 만들었거나 `.gitignore`에 생성 폴더 줄을 더했으면, 0.15.0 전에 계획한 단계) 그 경로만 `git add`해 `agentflow: 권한 파일` 커밋한다. 하위가 띄워지기 전에 커밋해 두어야 worker의 커밋에 섞이지 않는다.
 1. 다음 작업을 고른다: 선행이 `통과`이고 상태가 `대기`인 것. 없으면 7번으로.
 2. 작업 폴더에 `start-commit`이 없을 때만 `git rev-parse HEAD` 결과를 그 파일에 쓴다. 있으면 덮어쓰지 않는다.
-3. 새 worker를 맡긴다. 이전 시도 번호 N이 1 이상이면 먼저 작업 폴더의 `handoff.md`·`report.md`·`review.md`·`review-revert.md`·`questions.md` 중 있는 것을 `attempt-<N>/`으로 옮기고 커밋한다(`git mv`, 추적 안 된 파일은 `mv` 뒤 `git add`. 커밋 뒤 작업 폴더에 그 파일들이 남지 않았는지 `ls`로 본다. 3번으로 오는 새 worker는 모두 새 시도다. 같은 시도를 잇는 것은 5번의 되돌리기 새 worker뿐이다). `brief.md`의 `모델:`·`effort:` 줄을 읽어 `agentflow:worker`를 백그라운드로 맡긴다(effort가 `기본`이면 effort는 넘기지 않는다). `모델:`이 `codex`면 대신 이 스킬 폴더의 `codex.md`대로 Herdr로 띄운다(5번의 되돌리기 새 worker도 같다). `PLAN.md` 상태를 `진행`, `시도`를 N+1로 고치고, `모델/effort` 칸을 브리프 값(`<모델> / <effort>`)으로 맞춘다(진단이 단계를 올렸으면 여기서 바뀐다).
+3. 새 worker를 맡긴다. 이전 시도 번호 N이 1 이상이면 먼저 작업 폴더의 `handoff.md`·`report.md`·`review.md`·`review-revert.md`·`questions.md` 중 있는 것을 `attempt-<N>/`으로 옮기고 커밋한다(`git mv`, 추적 안 된 파일은 `mv` 뒤 `git add`. 커밋 뒤 작업 폴더에 그 파일들이 남지 않았는지 `ls`로 본다. 3번으로 오는 새 worker는 모두 새 시도다. 같은 시도를 잇는 것은 5번의 되돌리기 새 worker뿐이다). 이 스킬 폴더의 `pick.md` "고르기"로 모델·effort를 정해 `agentflow:worker`를 백그라운드로 맡긴다(effort가 `기본`이면 effort는 넘기지 않는다). 고른 모델이 `codex`면 대신 이 스킬 폴더의 `codex.md`대로 Herdr로 띄운다(5번의 되돌리기 새 worker도 같다). `PLAN.md` 상태를 `진행`, `시도`를 N+1로 고치고, `모델/effort` 칸은 `pick.md` "기록"대로 띄우기 전에 쓰고 커밋한다(진단이 칸을 올렸으면 여기서 바뀐다).
 4. 한 줄(`상태: 완료|보고함 — 경로`)을 받으면 `PLAN.md`를 고치고 커밋한다. `완료`면 worker를 끝내지 않는다(리뷰가 그 worker에게 물을 수 있다). `보고함`이면 상태 `보고`로 고치고 6번으로.
-5. `agentflow:reviewer`(`스킬: agentflow:review`)에게 작업 폴더를 맡긴다. 모델·effort는 `models.json`의 `review` 값이다(effort `기본`이면 넘기지 않는다). 모델이 `agy:`로 시작하면 대신 이 스킬 폴더의 `agy.md`대로 Herdr로 띄운다(되돌린 뒤 재리뷰도 같다).
+5. `agentflow:reviewer`(`스킬: agentflow:review`)에게 작업 폴더를 맡긴다. 모델·effort는 `pick.md` "고르기"(`review`)로 정한다(effort `기본`이면 넘기지 않는다). 고른 모델이 `agy:`로 시작하면 대신 이 스킬 폴더의 `agy.md`대로 Herdr로 띄운다(되돌린 뒤 재리뷰도 같다).
    - `결과: 질문 — <questions.md 경로>`: 살아 있는 그 worker에게 SendMessage로 `questions.md` 경로를 보내 답이 써지길 기다린 뒤, 같은 reviewer를 SendMessage로 다시 깨운다. worker가 이미 없으면 reviewer에게 "하위 없음"이라고 알린다. `PLAN.md` 상태는 `질문`.
    - `결과: 통과 — …`: 상태 `통과`로 고치고 커밋한 뒤 1번으로. (다음 브리프 수정·커밋은 reviewer가 했다. 영구 문서는 close의 문서 점검이 고친다.)
-   - `결과: 반려(되돌리기) — <review.md 경로>`: 작업 폴더에 `review-revert.md`가 이미 있으면(reviewer가 첫 되돌리기 리뷰를 옮겨 둔 것, 곧 이번 시도의 두 번째) 되돌리지 않고 상태 `반려`로 6번으로 간다. 없으면 진단 없이 같은 worker에게(Herdr는 hc send, 서브에이전트는 SendMessage) `review.md` 경로를 보내 되돌리고 다시 한 줄 보고하라고 한다. worker가 이미 없으면 같은 시도를 이어 가는 새 worker를 맡긴다. 되돌리기 새 worker는 파일을 옮기지 않고 `시도`도 그대로 둔다(`handoff.md`가 작업 폴더에 남아야 재리뷰가 범위 밖 기록·검사 결과와 대조한다). 모델·effort는 `brief.md`의 `모델:`·`effort:` 줄, 지시문은 `attempt=<지금 시도 번호>`, 셋째 줄 `되돌리기: work/<단계>/<작업>/review.md`. 상태는 `되돌리기`. 보고를 받으면 5번을 다시 한다.
+   - `결과: 반려(되돌리기) — <review.md 경로>`: 작업 폴더에 `review-revert.md`가 이미 있으면(reviewer가 첫 되돌리기 리뷰를 옮겨 둔 것, 곧 이번 시도의 두 번째) 되돌리지 않고 상태 `반려`로 6번으로 간다. 없으면 진단 없이 같은 worker에게(Herdr는 hc send, 서브에이전트는 SendMessage) `review.md` 경로를 보내 되돌리고 다시 한 줄 보고하라고 한다. worker가 이미 없으면 같은 시도를 이어 가는 새 worker를 맡긴다. 되돌리기 새 worker는 파일을 옮기지 않고 `시도`도 그대로 둔다(`handoff.md`가 작업 폴더에 남아야 재리뷰가 범위 밖 기록·검사 결과와 대조한다). 모델·effort는 `PLAN.md` 그 작업 `모델/effort` 칸의 모델이다(다시 고르지 않는다). 지시문은 `attempt=<지금 시도 번호>`, 셋째 줄 `되돌리기: work/<단계>/<작업>/review.md`. 상태는 `되돌리기`. 보고를 받으면 5번을 다시 한다.
    - `결과: 반려 — …`: 상태 `반려`, 6번으로.
    - 질문에 답한 뒤 다시 깨운 reviewer의 한 줄도 이 분기를 따른다.
 6. `agentflow:reviewer`(`스킬: agentflow:diagnose`)에게 `models.json`의 `diagnose` 모델·effort로 맡긴다. 상태 `보고`(하위 보고) 또는 `반려`일 때다.
    - `진단: 사람에게 — …`이면 상태 `사람`으로 고치고 멈춘 뒤 사람에게 요약한다. 요약에 할 일을 쓴다: `brief.md`를 고치고(또는 `/agentflow:plan <단계>`로 다시 계획하고) 그 작업의 `PLAN.md` 상태를 `대기`로 되돌린 뒤 `/agentflow:run <단계>`를 다시 부른다. `시도`는 이어서 센다.
-   - 아니면 보완된 `brief.md`의 `모델:`·`effort:`로 3번부터 새 worker를 맡긴다.
+   - 아니면 3번부터 새 worker를 맡긴다(3번이 보완된 `brief.md`로 다시 고른다).
 7. 모든 작업이 `통과`면, `models.json`에 `stage-review` 키가 있을 때만 이 스킬 폴더의 `stage-review.md`대로 다른 모델에게 단계 전체 리뷰를 맡긴다(키가 없으면 건너뛴다). 그 뒤 멈추고 사람에게 요약한다. 작업마다 상태·시도·`review.md` 경로만 쓴다. 읽지 않은 내용은 말하지 않는다. 단계 전체 리뷰를 했으면 `stage-review.md` 끝 절의 안내대로 `/agentflow:fix <단계>`도 알린다. 결과 승인과 `/agentflow:close <단계>`는 사람이 한다.
 
 ## 멈추고 사람에게 묻는 경우
@@ -46,7 +46,8 @@ argument-hint: <단계>
 - 하위가 권한을 물었는데 run이 답할 수 없을 때. 권한을 대신 승인하지 않는다.
 - 모든 작업이 끝났을 때, 또는 0번에서 브랜치를 바꿀 수 없을 때
 - 다시 보내 달라고 한 뒤에도 한 줄의 앞머리가 형식이 아닐 때
-- 브리프 `모델:`이 `codex`이거나 `review` 모델이 `agy:`인데 `HC_TERMINAL_ID`가 없을 때(codex worker와 agy reviewer는 Herdr로만 띄운다)
+- `HC_TERMINAL_ID`가 없을 때 `pick.md`의 `--claude`로 거른 후보가 남지 않으면(고정 모델이 `codex`이거나 후보가 모두 `codex`·`agy:`. codex worker와 agy reviewer는 Herdr로만 띄운다)
+- `pick.md`의 `models.py`가 `모델 오류:`로 끝났을 때. 그 줄을 보인다
 - Herdr 하위를 띄우기 전 권한 파일 변환(`herdr.md` "권한")이 `권한 오류:`로 끝났을 때. 권한 파일을 고치지 않고 그 줄을 보인다
 - codex worker나 agy reviewer를 처음 띄우기 전 `codex.md`의 AGENTS.md 확인이 `없음`·`다름`·`수동`·`깨짐`일 때(동기화할지 묻는다)
 
@@ -69,11 +70,11 @@ argument-hint: <단계>
   - `review.md` 없이 `review-revert.md`만 있으면: 되돌리기는 끝났고 재리뷰가 옮긴 뒤 끊긴 것이다. 5번(리뷰)부터
   - `review-revert.md`와 `결과: 반려(되돌리기)`인 `review.md`가 둘 다 있으면: 두 번째 되돌리기다. 상태 `반려`로 6번부터
   - `handoff.md`에 `— 되돌림`으로 끝나는 `- 범위 밖:` 줄이 있으면: worker가 되돌리기를 커밋한 뒤 표시한 것이다(재리뷰 전에 끊김). 다시 되돌리지 않고 5번(리뷰)부터
-  - 그 밖: 5번의 되돌리기 새 worker처럼(파일을 옮기지 않고 `시도` 그대로) 3줄 `되돌리기: <review.md 경로>`를 넣어 맡기고 5번을 다시 한다
+  - 그 밖: 5번의 되돌리기 새 worker처럼(파일을 옮기지 않고 `시도`와 `PLAN.md` `모델/effort` 칸의 모델 그대로) 3줄 `되돌리기: <review.md 경로>`를 넣어 맡기고 5번을 다시 한다
 - `사람`: 사람이 상태를 `대기`로 되돌리기 전에는 건드리지 않는다. 되돌리면 1번부터 이어 가고 `시도`는 이어서 센다.
 
 ## Herdr로 띄우기 (선택)
 `HC_TERMINAL_ID`가 있고 사람이 원할 때만(codex worker와 agy reviewer는 늘) 이 스킬 폴더의 `herdr.md`를 Bash `cat`으로 읽고 따른다. 결과는 하위가 쓰는 결과 파일 `<작업 폴더>/result`로 받는다(서브에이전트는 지금처럼 돌려받은 답).
 
 ## 하지 않는 것
-코드 읽기, 판단, 권한 대신 승인, 기본 브랜치 merge·push.
+코드 읽기, 작업물 판단, 권한 대신 승인, 기본 브랜치 merge·push.

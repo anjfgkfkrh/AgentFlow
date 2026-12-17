@@ -44,10 +44,10 @@ argument-hint: <단계> | --issues <번호들>
 5. 포기: 고치지 못하고 멈추면 그 항목의 커밋을 `git revert --no-edit <시작 커밋>..HEAD`로 되돌리고, 커밋 안 된 변경은 `git restore --staged --worktree -- <그 항목에서 고친 경로>`로 버린다. 실패하는 재현 테스트를 남기지 않는다. 그 항목은 `KNOWN_ISSUES.md`로 보내고 `- 시도(<날짜>): <한 일과 멈춘 이유>` 줄을 적는다.
 
 ## worker 맡기기
-- 재현 테스트를 커밋한 뒤 브리프를 `../plan/templates/brief.md` 형식으로 쓴다. 위치는 단계 끝 입구 `work/<단계>/F<n>/brief.md`, 알려진 문제 입구 `work/fix/F<n>/brief.md`. "완료 조건"에 그 재현 테스트 통과와 공통 검사, `모델:` 줄은 `models.json`의 `work.default`. 브리프를 커밋한다.
-- `모델:`이 `codex`면 처음 띄우기 전에 `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/permissions.py init .`을 돌리고, 찍힌 경로가 있으면 그 경로만 `git add`해 `agentflow: 권한 파일` 커밋한다. 그다음 `../run/codex.md`대로 Herdr로 띄운다(받기·끝내기는 `../run/herdr.md`). 아니면 `agentflow:worker`를 맡긴다. 지시문은 run "지시문 형식"의 worker 줄과 같다(1줄 `agentflow: role=work task=<작업 폴더> attempt=<번호> tier=<모델>/<effort|기본>`, 2줄 `작업 폴더: <경로>`). 첫 시도는 `attempt=1`.
+- 재현 테스트를 커밋한 뒤 브리프를 `../plan/templates/brief.md` 형식으로 쓴다. 위치는 단계 끝 입구 `work/<단계>/F<n>/brief.md`, 알려진 문제 입구 `work/fix/F<n>/brief.md`. "완료 조건"에 그 재현 테스트 통과와 공통 검사, `모델:` 줄은 `모델: L1`(`work.ladder`의 첫 칸). 브리프를 커밋한다.
+- 맡길 모델·effort는 `../run/pick.md` "고르기"로 정한다(fix는 `PLAN.md`에 적지 않으므로 "기록"은 하지 않는다). 고른 모델이 `codex`면 처음 띄우기 전에 `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/permissions.py init .`을 돌리고, 찍힌 경로가 있으면 그 경로만 `git add`해 `agentflow: 권한 파일` 커밋한다. 그다음 `../run/codex.md`대로 Herdr로 띄운다(받기·끝내기는 `../run/herdr.md`). 아니면 `agentflow:worker`를 맡긴다. 지시문은 run "지시문 형식"의 worker 줄과 같다(1줄 `agentflow: role=work task=<작업 폴더> attempt=<번호> tier=<모델>/<effort|기본>`, 2줄 `작업 폴더: <경로>`). 첫 시도는 `attempt=1`.
 - 한 줄(`상태: 완료|보고함 — <경로>`)을 받으면 "고치기" 4번 확인을 이 세션이 직접 한다. 별도 리뷰어는 없다. 확인이 끝나면 Herdr worker는 `hc kill <주소>`로 끝낸다(서브에이전트는 그대로 둔다).
-- 확인에 실패하거나 `보고함`이면 한 번만 다시 맡긴다: 작업 폴더의 `handoff.md`·`report.md`를 `attempt-<N>/`으로 옮겨 커밋하고, 브리프의 `모델:`·`effort:` 줄을 고친다(`work.ladder`의 다음 칸). `attempt=2`로 새 worker를 띄운다(Herdr 이름은 끝에 `-2`). 또 실패하면 "고치기" 5번(포기)으로 간다. diagnose는 부르지 않는다.
+- 확인에 실패하거나 `보고함`이면 한 번만 다시 맡긴다: 작업 폴더의 `handoff.md`·`report.md`를 `attempt-<N>/`으로 옮겨 커밋하고, `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/models.py next . <작업 폴더>/brief.md`의 칸으로 브리프의 `모델:` 줄을 고친다(`work.ladder`의 다음 칸. `없음`이거나 종료 코드 1이면 다시 맡기지 않고 "고치기" 5번으로). 모델은 다시 `../run/pick.md`로 고른다. `attempt=2`로 새 worker를 띄운다(Herdr 이름은 끝에 `-2`). 또 실패하면 "고치기" 5번(포기)으로 간다. diagnose는 부르지 않는다.
 
 ## 기록
 - `docs/KNOWN_ISSUES.md`가 없으면 이 스킬 폴더의 `templates/KNOWN_ISSUES.md`를 복사한다.

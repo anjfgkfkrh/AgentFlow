@@ -1,5 +1,5 @@
 # Herdr로 하위 띄우기
-> 읽는 때: `HC_TERMINAL_ID`가 있고 사람이 하위를 Herdr로 띄우길 원할 때, 또는 브리프 `모델:`이 `codex`이거나 `review` 모델이 `agy:`일 때
+> 읽는 때: `HC_TERMINAL_ID`가 있고 사람이 하위를 Herdr로 띄우길 원할 때, 또는 맡길 worker 모델이 `codex`이거나 리뷰 모델이 `agy:`일 때(`pick.md`)
 
 하위를 별도 터미널로 띄워 사람이 옆에서 보고 끼어들 수 있게 한다. 결과는 하위가 작업 폴더의 결과 파일(`<작업 폴더>/result`)에 쓰고 run이 읽는다. 하네스와 상관없이 "파일을 쓰고 멈추기"만 하면 되므로 하위에게 `hc send`로 보고시키지 않는다. 그 밖의 절차(시도 번호, 파일 옮기기, 질문·되돌리기 갈래)는 `SKILL.md` 그대로다.
 
@@ -14,10 +14,10 @@ python3 <플러그인>/scripts/permissions.py build <프로젝트> <worker|revie
 - 서브에이전트로 맡길 때는 쓰지 않는다(서브에이전트는 run 세션의 권한을 쓴다).
 
 ## 띄우기
-hc 이름은 a-z 0-9 - _ . 만 되므로 작업 ID를 소문자로 쓴다. 지시를 모두 첫 프롬프트에 넣는다(`hc send`로 보낸 글은 슬래시 명령이 되지 않는다). codex worker는 `codex.md`의 명령으로 띄우고 받기·끝내기는 이 파일대로 한다.
+하위의 hc 이름(`<이름>`)은 작업 폴더 `work/<단계>/<작업>`의 `<단계>-<작업>`을 소문자로 쓴다(예: `p1-t1`, fix의 `work/fix/F1`은 `fix-f1`). hc 이름은 a-z 0-9 - _ . 만 되고, `t1`처럼 터미널 주소 모양인 이름은 거절한다(2026-12-17). reviewer는 끝에 `-rv`를 붙인다. 지시를 모두 첫 프롬프트에 넣는다(`hc send`로 보낸 글은 슬래시 명령이 되지 않는다). codex worker는 `codex.md`의 명령으로 띄우고 받기·끝내기는 이 파일대로 한다.
 ```
 rm -f <작업 폴더>/result
-hc run --bg --name <작업 소문자> --cwd <프로젝트> claude --model <모델> [--effort <e>] --permission-mode auto --settings <권한 파일> "/agentflow:work <작업 폴더>
+hc run --bg --name <이름> --cwd <프로젝트> claude --model <모델> [--effort <e>] --permission-mode auto --settings <권한 파일> "/agentflow:work <작업 폴더>
 <표시 줄>
 작업 폴더: <경로>
 [되돌리기: <review.md 경로>]
@@ -28,7 +28,7 @@ hc wait --children any
 - 하위는 run의 자식이라 run 세션이 끝나면 함께 끝난다(`--outlive-parent`는 쓰지 않는다). 그래서 다시 시작할 때 옛 하위가 남아 같은 파일을 만지지 않는다.
 - 하위는 늘 `--permission-mode auto`로 띄운다. run은 권한을 대신 승인하지 않으므로 기본 모드면 하위가 권한 질문마다 멈춘다. `--settings`의 allow는 묻지 않고 실행되고 deny는 거부된다. 그 밖은 auto가 판단한다.
 - `[되돌리기: …]` 줄은 되돌리기 새 worker일 때만 넣는다. 표시 줄은 하위가 무시하지만 이 줄과 `결과 파일:` 줄은 따른다.
-- reviewer도 같은 형식이다. 첫 줄은 `/agentflow:review <작업 폴더>` 또는 `/agentflow:diagnose <작업 폴더>`, `--model`·`--effort`는 `models.json`의 `review`·`diagnose` 값. 첫 줄 뒤의 줄은 `$ARGUMENTS`에 함께 들어간다.
+- reviewer도 같은 형식이다. 첫 줄은 `/agentflow:review <작업 폴더>` 또는 `/agentflow:diagnose <작업 폴더>`, `--model`·`--effort`는 review면 `pick.md`로 고른 후보, diagnose면 `models.json`의 `diagnose` 값. 첫 줄 뒤의 줄은 `$ARGUMENTS`에 함께 들어간다.
 - `질문`: `hc send <worker 주소> "<questions.md 경로>에 사실만 답하고 다시 한 줄 보고" --wait`, 받은 뒤 `hc send <reviewer 주소> "<questions.md 경로>에 답이 있다. 이어서 리뷰하라" --wait`로 이어 가게 한다. `반려(되돌리기)`도 같은 worker에게 `hc send … --wait`로 맡기고, 받은 뒤 새 reviewer로 5번을 다시 한다.
 - 처음 쓰는 폴더는 신뢰 창이 뜬다. 사람이 넘긴다.
 

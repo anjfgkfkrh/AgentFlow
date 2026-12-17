@@ -49,20 +49,37 @@ flowchart TD
 
 모델은 프로젝트의 `.agentflow/models.json` 한 파일에서 바꾼다(첫 plan이 기본값을 복사해 둔다). 세션 모델이 설정과 다르면 plan·run·close·fix가 시작할 때 경고하고 묻는다.
 
+### 모델 사다리와 후보 고르기
+
+worker 모델은 사다리 칸(`L1`·`L2`…)으로 정하고, 칸과 작업 리뷰(`review`)에는 서로 바꿔 써도 되는 후보를 여럿 둘 수 있다. 기본값은 칸마다 후보 하나라 예전과 똑같이 돈다.
+```json
+"review": [{"model": "opus", "effort": "기본"}],
+"work": {
+  "ladder": {
+    "L1": [{"model": "sonnet", "effort": "medium"}],
+    "L2": [{"model": "sonnet", "effort": "high"}],
+    "L3": [{"model": "opus",   "effort": "medium"}]
+  }
+}
+```
+- 브리프는 보통 칸 이름을 적는다(`모델: L1`). 사람이 요청했거나 교훈이 특정 모델을 가리킬 때만 plan이 모델을 고정한다(`모델: Opus / effort: high`). 능력 부족이면 diagnose가 다음 칸으로 올린다.
+- 칸이나 `review`에 후보가 둘 이상이면 run이 맡길 때마다 ai-usage MCP(`get_ai_usage`)로 후보들의 구독(Claude·Codex·Antigravity) 사용량을 보고, 구독 사용량이 골고루 되도록 고른다. 어느 후보든 비슷하면 목록의 앞 후보를 쓰고, 5시간 한도가 거의 찬 구독은 고르지 않는다. ai-usage가 없으면 첫 후보를 쓴다. 고른 모델과 이유(사용 비율)는 `PLAN.md` `## 모델 고르기`에 남고, 되돌리기는 같은 시도의 모델을 그대로 쓴다.
+- Herdr 밖에서는 Herdr로만 띄우는 후보(`codex`, `agy:`)를 빼고 고른다. 남는 후보가 없으면 run이 멈추고 묻는다.
+- 칸·후보 계산은 `scripts/models.py`가 한다. 예전 형식(`work.default`와 배열 사다리) 파일도 칸 `L1`…로 읽는다.
+
 ### 선택: worker를 Codex로
 
 Claude 5시간 한도를 아끼려고 worker만 OpenAI Codex CLI(ChatGPT 구독)로 돌릴 수 있다. 나머지 역할은 그대로 Claude다.
 
 - **준비:** Codex CLI 설치와 로그인(`codex login`), Herdr(`hc`). codex worker는 Herdr로만 띄운다.
-- **켜기:** 프로젝트 `.agentflow/models.json`의 `work`를 아래처럼 바꾼다. 실제 모델은 `codex.model`(기본 `gpt-6.2-sol`)이다. 다음 plan부터 브리프 `모델:`이 `Codex`가 된다(이미 쓴 브리프는 `모델:` 줄을 고친다).
+- **켜기:** 프로젝트 `.agentflow/models.json`의 사다리 칸에 codex 후보를 더한다. 실제 모델은 `codex.model`(기본 `gpt-6.2-sol`)이다. 아래처럼 두면 브리프 `모델: L1`인 작업을 run이 사용량을 보고 Sonnet과 Codex에 나눠 맡긴다(위 "모델 사다리와 후보 고르기"). Codex만 쓰려면 `L1`에 codex 후보 하나만 둔다.
   ```json
   "work": {
-    "default": {"model": "codex", "effort": "medium"},
-    "ladder": [
-      {"model": "codex", "effort": "medium"},
-      {"model": "codex", "effort": "high"},
-      {"model": "opus",  "effort": "medium"}
-    ]
+    "ladder": {
+      "L1": [{"model": "sonnet", "effort": "medium"}, {"model": "codex", "effort": "medium"}],
+      "L2": [{"model": "sonnet", "effort": "high"}, {"model": "codex", "effort": "high"}],
+      "L3": [{"model": "opus", "effort": "medium"}]
+    }
   }
   ```
 - **다른 점:** codex는 권한 파일(아래 "권한 파일")로 만든 codex 홈(`.agentflow/permissions/codex/worker/`)의 샌드박스 안에서 돈다. 작업 폴더와 `.git`만 쓰고, 네트워크는 권한 파일·브리프에 적은 호스트만 열린다(없으면 없음). 샌드박스를 벗어나려는 명령은 codex 자동 검토가 판단한다. 로그인은 기본 codex(`~/.codex/auth.json`) 링크를 쓴다. 커밋은 Claude worker처럼 codex가 체크포인트마다 직접 하고, 결과 한 줄은 codex가 작업 폴더의 `result` 파일에 쓰고 run이 읽는다. 처음 쓰는 폴더는 codex 신뢰 창이 뜬다. 사람이 넘긴다.
@@ -92,7 +109,10 @@ Herdr로 띄우는 하위(worker, reviewer)의 권한을 프로젝트 파일로 
 작업 리뷰(`agentflow:review`)만 Antigravity CLI(`agy`)의 모델로 돌릴 수 있다. 진단과 close의 reviewer는 그대로 Claude다.
 
 - **준비:** agy 설치와 로그인, Herdr(`hc`). agy reviewer는 Herdr로만 띄운다.
-- **켜기:** 프로젝트 `.agentflow/models.json`의 `review.model`을 `agy:<모델>`로 바꾼다(예: `agy:claude-opus-5-5-medium`, 목록은 `agy models`). effort는 모델 이름에 들어 있다.
+- **켜기:** 프로젝트 `.agentflow/models.json`의 `review` 후보에 `agy:<모델>`을 더한다(목록은 `agy models`). effort는 모델 이름에 들어 있다. 아래처럼 두면 run이 사용량을 보고 Claude Opus와 agy에 리뷰를 나눠 맡기고, agy만 쓰려면 agy 후보 하나만 둔다.
+  ```json
+  "review": [{"model": "opus", "effort": "기본"}, {"model": "agy:claude-opus-5-5-medium"}]
+  ```
 - **다른 점:**
   - 플러그인을 agy에 설치하지 않는다. run이 첫 프롬프트로 `skills/review/agy.md`를 읽게 한다.
   - 권한은 `--mode auto`에 권한 파일(reviewer)로 만든 이 세션 전용 규칙을 더한다. agy 셸은 샌드박스라서 git 쓰기는 샌드박스 밖 실행을 요청하고, 그 판단은 agy auto 모드가 한다.
@@ -166,15 +186,15 @@ Opus 세션을 열고 단계 이름(띄어쓰기 없는 한 단어, 예: `login-
 | `반려` | 그 밖의 문제 | 진단으로 |
 
 5. **진단(reviewer, diagnose):** 원인을 셋 중 하나로 나눈다.
-   - **브리프 빈틈:** 정보나 판단이 모자랐다. 브리프를 보완하고 같은 모델로 다시 시도한다.
-   - **외부 문제:** 이전 작업의 버그나 환경 문제다. 고치고 같은 모델로 다시 시도한다.
-   - **능력 부족:** 브리프는 충분했는데 못 했다. 모델을 사다리 한 칸 위로 올린다: `sonnet/medium → sonnet/high → opus/medium → 사람`.
+   - **브리프 빈틈:** 정보나 판단이 모자랐다. 브리프를 보완하고 같은 칸으로 다시 시도한다.
+   - **외부 문제:** 이전 작업의 버그나 환경 문제다. 고치고 같은 칸으로 다시 시도한다.
+   - **능력 부족:** 브리프는 충분했는데 못 했다. 브리프를 사다리 다음 칸으로 올린다: `L1 → L2 → L3 → 사람`(기본 sonnet/medium → sonnet/high → opus/medium, 칸 안의 모델은 run이 고른다).
 
    다시 시도할 때는 새 worker가 보완된 브리프로 처음부터 한다. 이전 시도의 파일은 `attempt-<N>/`로 옮겨 둔다.
 
 ### run이 멈추고 사람을 부르는 때
 
-- 진단이 `사람에게`를 돌려줬을 때. 같은 단계에서 브리프 보완이 이미 한 번 있었거나, 사다리 끝(Opus)에서도 실패했거나, 같은 외부 문제가 되풀이되거나, 큰 결정이 필요하거나, 시도가 6번 이상일 때다.
+- 진단이 `사람에게`를 돌려줬을 때. 같은 단계에서 브리프 보완이 이미 한 번 있었거나, 사다리 마지막 칸에서도 실패했거나, 같은 외부 문제가 되풀이되거나, 큰 결정이 필요하거나, 시도가 6번 이상일 때다.
 - worker가 권한을 물었는데 run이 답할 수 없을 때. run은 권한을 대신 승인하지 않는다.
 - 모든 작업이 끝났을 때. 결과 승인은 사람이 한다.
 
@@ -202,7 +222,7 @@ Opus 세션을 열고 단계 이름(띄어쓰기 없는 한 단어, 예: `login-
 - **모호한 질문 먼저:** 리뷰의 "사람에게 묻기"를 먼저 묻는다. 답은 고칠 항목이 되거나 `docs/DECISIONS.md`에 결정으로 남는다.
 - **사실 확인:** 항목마다 `사실`·`아님`(근거 필수)·`실행해 봐야 앎`(사람의 단계 끝 확인으로)으로 판정한다.
 - **등급:** `지금`은 요구사항대로 쓸 때 기능이 안 되거나 틀린 결과가 나오는 것. 데이터 손실·보안은 무조건 `지금`이다. 잘못 쓴 경우에만 오류가 나면 `기록(권장)`(지금 고치지 않지만 빨리 고치길 권장, 다음 plan이 따로 보인다). 그 밖은 고치는 비용이 작아도 `기록`이다.
-- **고치기:** 고치기 전에 실패하는 재현 테스트를 쓰고 실패를 본 뒤 고친다. 재현 테스트가 실패하지 않아도 코드로 확인한 사실은 뒤집지 않는다. 작은 수정은 fix가 직접, 구조를 바꾸는 수정은 worker에게 맡긴다(`work.default`부터, 실패하면 한 칸 올려 한 번 더).
+- **고치기:** 고치기 전에 실패하는 재현 테스트를 쓰고 실패를 본 뒤 고친다. 재현 테스트가 실패하지 않아도 코드로 확인한 사실은 뒤집지 않는다. 작은 수정은 fix가 직접, 구조를 바꾸는 수정은 worker에게 맡긴다(`L1`부터, 실패하면 한 칸 올려 한 번 더).
 - **기록:** `기록` 항목은 `docs/KNOWN_ISSUES.md`에 `K<번호>`로 남는다. 번호는 다시 쓰지 않는다. 다음 plan이 이번 요구사항과 겹치는 항목을 보인다.
 - **결과:** 단계 끝 입구는 `work/<단계>/fix.md`(항목마다 판정·등급·커밋). 알려진 문제 입구는 따로 파일 없이 합치기 커밋 메시지에 항목별 원인·수정을 적는다. 이 입구는 close를 거치지 않으므로 합치기 전에 바뀐 동작을 `docs/SPEC.md`에, 수정 중 정한 설계 결정을 `docs/DECISIONS.md`에 직접 맞춘다.
 
@@ -225,7 +245,7 @@ Opus 세션을 열고 단계 이름(띄어쓰기 없는 한 단어, 예: `login-
 ```
 프로젝트/
   CLAUDE.md                    agentflow 안내 단락 (첫 plan이 덧붙임)
-  .agentflow/models.json       역할별 모델·effort, 단계 올림 사다리
+  .agentflow/models.json       역할별 모델·effort, 사다리 칸별 후보, 리뷰 후보
   .agentflow/config.json       (선택) 보관소 위치(`archive_root`), 기본 브랜치(`default_branch`)
   .agentflow/permissions/      Herdr 하위 권한: common·worker·reviewer.json (사람이 고침), out/·codex/ (run이 만듦)
   AGENTS.md                    (codex·agy를 쓸 때) CLAUDE.md 프로젝트 규칙을 옮긴 것 (agents-sync)
