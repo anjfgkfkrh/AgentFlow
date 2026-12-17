@@ -235,10 +235,20 @@ Opus 세션을 열고 단계 이름(띄어쓰기 없는 한 단어, 예: `login-
 3. `work/<단계>/`를 보관소(기본 `../<프로젝트>-archive`, 별도 git 저장소)로 복사한다. 파일 수가 같은지 확인한 뒤에만 프로젝트에서 지운다.
 4. 보관소에 단계 목차와 전체 목차를 쓴다.
 5. `af/<단계>`를 기본 브랜치에 `git merge --no-ff`로 합친다. 원격이 있으면 기본 브랜치를 push하고, 보관소에 원격이 있으면 보관소도 push한다.
+7. 이 단계에서 띄운 하위 세션(아래 "세션 정리")의 제목을 모두 보이고 지울지 묻는다.
 
 - 기본 브랜치는 `.agentflow/config.json`의 `default_branch`, 없으면 `origin/HEAD`, 그것도 없으면 `main`·`master` 가운데 있는 하나다.
 - 충돌하거나 push가 거절되면 되돌리고 멈춘다. 충돌은 사람이 푼다. `--force`로 밀지 않는다. `af/<단계>` 브랜치는 지우지 않는다.
 - 끊기면 같은 명령을 다시 부른다. 이미 끝난 일(문서 점검, 교훈 정리, 보관, 합치기)은 건너뛴다.
+
+## 세션 정리
+
+하위(Herdr로 띄운 Claude·codex worker·agy reviewer)와 plan 비평·단계 리뷰의 agy는 하네스마다 대화 기록을 남겨 "이어 하기" 목록에 쌓인다. 그래서 띄울 때마다 `scripts/sessions.py`가 그 세션을 장부 `~/.agentflow/sessions.jsonl`에 적고(`AGENTFLOW_HOME`으로 바꾼다), 정리할 때 장부에 있는 세션만 제목과 함께 보이고 묻는다. 묻지 않고 지우지 않는다.
+
+- close는 끝에 그 단계의 세션을, `fix --issues`는 끝에 그 입구의 세션을 묻는다. 남길 번호를 적으면 그것만 남기고(장부에서는 빠진다) 나머지를 지운다.
+- 그 밖에 남은 것(거절한 계획의 비평, 닫지 않은 단계)은 Claude에게 "세션 정리"를 부탁하면 `python3 <플러그인>/scripts/sessions.py list`로 모두 보이고 묻는다.
+- 테스트로 세션을 띄울 때는 `AGENTFLOW_SESSION_TAG=test`를 두면 `test` 태그로 적힌다. close는 `test` 줄을 묻지 않는다. `list --tag test`·`clean --tag test`로 따로 정리한다. 직접 띄우는 테스트 세션도 `mark`(띄우기 전)·`record`(띄운 뒤)로 감싸 적는다.
+- 지우기: Claude는 세션 파일, codex는 `codex delete`(그 세션의 codex 홈), agy는 `agy conversations clean`과 남는 `brain/<id>` 폴더.
 
 ## 파일은 어디에
 

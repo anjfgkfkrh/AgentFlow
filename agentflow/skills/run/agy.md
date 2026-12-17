@@ -16,6 +16,7 @@
 - `<권한 파일>`: `herdr.md` "권한"을 `reviewer agy`로 돌려 찍힌 파일.
 - `<이름>`: `herdr.md` "띄우기"의 reviewer 이름(`<단계>-<작업>-rv` 소문자).
 ```
+python3 <플러그인>/scripts/sessions.py mark agy
 rm -f <작업 폴더>/result
 hc run --bg --name <이름> --cwd <프로젝트> agy --model <agy 모델> --mode auto --settings <권한 파일> -i "<표시 줄>
 작업 폴더: <경로>
@@ -25,6 +26,7 @@ hc run --bg --name <이름> --cwd <프로젝트> agy --model <agy 모델> --mode
 먼저 <플러그인>/skills/review/agy.md 를 읽고 그대로 따라라."
 hc wait --children any
 ```
+- 세션 기록(`mark` 뒤 첫 결과를 받고 `record`)은 `herdr.md` "세션 기록"대로 한다.
 - `프로젝트:` 줄을 꼭 넣는다. 없으면 agy 모델이 스킬 파일이 있는 플러그인 저장소를 프로젝트로 알고 그리로 `cd`한다.
 - `-i`로 띄워야 첫 프롬프트 뒤에도 세션이 살아 있어 `질문` 뒤 `hc send … --wait`로 이어 갈 수 있다(`-p`는 한 턴 뒤 끝난다).
 - 띄운 뒤 `hc get <이름> --json`의 `argv`에 `<플러그인>` 자리가 실제 경로로 들어갔는지 한 번 본다.

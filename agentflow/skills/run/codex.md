@@ -31,6 +31,7 @@ codex는 `CLAUDE.md`를 읽지 않고 `AGENTS.md`만 읽는다. 프로젝트 루
 - effort는 고른 후보의 effort다(run은 `PLAN.md` 그 작업 `모델/effort` 칸, fix는 `pick.md`로 고른 값). `기본`이면 `-c 'model_reasoning_effort=…'`를 뺀다. 확인된 값은 `low`·`medium`·`high`.
 - `<이름>`: `herdr.md` "띄우기"의 하위 이름(`<단계>-<작업>` 소문자).
 ```
+python3 <플러그인>/scripts/sessions.py mark codex --home <codex 홈>
 rm -f <작업 폴더>/result
 hc run --bg --name <이름> --cwd <프로젝트> env PATH="$PATH" CODEX_HOME=<codex 홈> codex --strict-config -m <codex 모델> -c 'model_reasoning_effort="<effort>"' "<표시 줄>
 작업 폴더: <경로>
@@ -40,6 +41,7 @@ hc run --bg --name <이름> --cwd <프로젝트> env PATH="$PATH" CODEX_HOME=<co
 hc wait --children any
 ```
 - `<codex 홈>`: `herdr.md` "권한"을 `worker codex`로 돌려 찍힌 폴더.
+- 세션 기록(`mark` 뒤 첫 결과를 받고 `record`)은 `herdr.md` "세션 기록"대로 한다.
 - 표시 줄은 `SKILL.md` 형식 그대로이고 `tier=codex/<effort|기본>`이다.
 - 띄운 뒤 `hc get <이름> --json`의 `argv`에 `<플러그인>` 자리가 실제 경로로 들어갔는지 한 번 본다.
 

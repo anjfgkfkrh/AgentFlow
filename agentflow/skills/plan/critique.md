@@ -17,6 +17,7 @@
 ```
 agy -p "$(cat <임시 폴더>/critique-prompt.txt)" --model <비평 모델> --settings '{"permissions":{"deny":["command(*)","write_file(*)"]}}' --print-timeout 20m < /dev/null > work/<단계>/plan-critique.md 2> <임시 폴더>/agy-err.txt
 ```
+- 세션 기록: 부르기 바로 전에 `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/sessions.py mark agy`를 따로(백그라운드가 아니게) 돌려 찍힌 경로(`<찍은 파일>`)를 둔다. 끝난 뒤 성공·실패와 상관없이 `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/sessions.py record <찍은 파일> --project <프로젝트 절대 경로> --stage <단계> --name critique`로 이 세션을 장부에 적는다. 다시 부르면 다시 `mark`부터 한다. 정리는 close가 묻고 한다.
 ```
 너는 개발 계획의 비평가다. 파일을 읽기만 하고 고치지 않는다. 판정하지 않고 찾은 것만 적는다.
 읽을 것: 요구사항 문서 <요구사항 경로>, 계획 work/<단계>/PLAN.md, 브리프 <브리프 경로를 빠짐없이 쉼표로>.

@@ -16,8 +16,9 @@ python3 <플러그인>/scripts/permissions.py build <프로젝트> <worker|revie
 ## 띄우기
 하위의 hc 이름(`<이름>`)은 작업 폴더 `work/<단계>/<작업>`의 `<단계>-<작업>`을 소문자로 쓴다(예: `p1-t1`, fix의 `work/fix/F1`은 `fix-f1`). hc 이름은 a-z 0-9 - _ . 만 되고, `t1`처럼 터미널 주소 모양인 이름은 거절한다(2026-12-17). reviewer는 끝에 `-rv`를 붙인다. 지시를 모두 첫 프롬프트에 넣는다(`hc send`로 보낸 글은 슬래시 명령이 되지 않는다). codex worker는 `codex.md`의 명령으로 띄우고 받기·끝내기는 이 파일대로 한다.
 ```
+python3 <플러그인>/scripts/sessions.py mark claude
 rm -f <작업 폴더>/result
-hc run --bg --name <이름> --cwd <프로젝트> claude --model <모델> [--effort <e>] --permission-mode auto --settings <권한 파일> "/agentflow:work <작업 폴더>
+hc run --bg --name <이름> --cwd <프로젝트> claude --session-id <uuid> --model <모델> [--effort <e>] --permission-mode auto --settings <권한 파일> "/agentflow:work <작업 폴더>
 <표시 줄>
 작업 폴더: <경로>
 [되돌리기: <review.md 경로>]
@@ -31,6 +32,14 @@ hc wait --children any
 - reviewer도 같은 형식이다. 첫 줄은 `/agentflow:review <작업 폴더>` 또는 `/agentflow:diagnose <작업 폴더>`, `--model`·`--effort`는 review면 `pick.md`로 고른 후보, diagnose면 `models.json`의 `diagnose` 값. 첫 줄 뒤의 줄은 `$ARGUMENTS`에 함께 들어간다.
 - `질문`: `hc send <worker 주소> "<questions.md 경로>에 사실만 답하고 다시 한 줄 보고" --wait`, 받은 뒤 `hc send <reviewer 주소> "<questions.md 경로>에 답이 있다. 이어서 리뷰하라" --wait`로 이어 가게 한다. `반려(되돌리기)`도 같은 worker에게 `hc send … --wait`로 맡기고, 받은 뒤 새 reviewer로 5번을 다시 한다.
 - 처음 쓰는 폴더는 신뢰 창이 뜬다. 사람이 넘긴다.
+- `mark`가 찍은 `<찍은 파일>\t<uuid>`의 uuid를 `--session-id`로 넘긴다. 아래 "세션 기록"을 본다.
+
+## 세션 기록
+하위를 띄울 때마다(새 worker·reviewer, 되돌리기 새 worker, codex worker, agy reviewer) 그 세션을 장부에 적는다. 정리는 close(그 단계)와 fix의 알려진 문제 입구가 사람에게 묻고 한다.
+- 띄우기 바로 전: `python3 <플러그인>/scripts/sessions.py mark <claude|codex|agy>`(codex는 `--home <codex 홈>`을 붙인다). 찍힌 첫 칸이 `<찍은 파일>`이다.
+- 그 하위의 첫 결과를 받은 뒤, 끝내기(`hc kill`) 전: `python3 <플러그인>/scripts/sessions.py record <찍은 파일> --project <프로젝트> --stage <단계> --name <이름>`. `<단계>`는 작업 폴더 `work/<단계>/…`의 둘째 마디다(fix의 `work/fix/F1`은 `fix`).
+- 같은 하위에게 `hc send`로 다시 보내는 것은 새 세션이 아니므로 적지 않는다.
+- `mark`·`record`가 실패해도 멈추지 않는다. 그 줄을 끝 요약에 넣는다.
 
 ## 결과 받기
 하위에게 일을 보낼 때마다(띄우기, 질문, 되돌리기, 질문 뒤 재리뷰) 이 순서를 지킨다. worker와 reviewer는 같은 작업 폴더의 결과 파일을 쓰지만 한 번에 하나만 일한다.
