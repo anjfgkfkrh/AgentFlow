@@ -1,8 +1,8 @@
 """CLAUDE.md의 프로젝트 규칙과 codex용 AGENTS.md가 맞는지 본다.
 
-codex는 AGENTS.md만 읽고 CLAUDE.md는 읽지 않는다(2026-12-03 확인). agents-sync 스킬이 CLAUDE.md에서
-agentflow 단락을 뺀 부분을 AGENTS.md로 옮기고, 첫 줄에 그 부분의 해시를 남긴다. run은 codex를 띄우기 전에
-check로 해시를 비교한다. agentflow 단락은 해시에서 빼므로 플러그인 업데이트로는 다시 묻지 않는다.
+codex는 AGENTS.md만 읽고 CLAUDE.md는 읽지 않는다(2026-12-03 확인). 메인은 codex나 agy 하위를 띄우기 전에
+check로 보고, 다르면 하위에게 CLAUDE.md를 읽으라고 넘긴다(runtimes/codex.md, agy.md). 첫 줄의 해시는 0.27.0에서
+없앤 agents-sync 스킬이 옮길 때 남긴 것이다. 옛 agentflow 단락은 해시에서 뺀다.
 
 쓰는 법: python3 agents_sync.py <check|hash|strip> [프로젝트 루트]
   check: 같음 / 다름 / 없음(AGENTS.md 없음) / 수동(머리줄 없는 AGENTS.md) / 원본 없음 / 깨짐(단락 끝 표시 없음)

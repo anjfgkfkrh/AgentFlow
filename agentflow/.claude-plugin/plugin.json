@@ -1,1 +1,1 @@
-{"name": "agentflow", "version": "0.19.1", "description": "세션 분할 운영 업무 매뉴얼: 계획·진행·구현·리뷰·진단·문제 고치기·닫기 스킬", "author": {"name": "anjfgkfkrh"}, "license": "MIT"}
+{"name": "agentflow", "version": "0.28.0", "description": "여러 회사의 AI가 함께 일하는 개발 흐름: 흐름·역할·방식·실행 환경 블록으로 길을 제안하고 승인받아 진행한다(start·add·list)", "author": {"name": "anjfgkfkrh"}, "license": "MIT"}
