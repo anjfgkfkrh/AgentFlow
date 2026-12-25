@@ -2,7 +2,7 @@
 when: a child runs in Antigravity CLI (the seat's model starts with `agy:`)
 
 The main reads all of this before it starts a child. The child reads "Permissions", "Commits" and "Skill presence".
-It is about a child started as a process of its own: in a terminal (`herdr.md`) or, without one, as `headless.md` says.
+It is about a child started as a process of its own: in a terminal (`herdr.md`, `tmux.md`) or, without one, as `headless.md` says.
 A native subagent of an agy main follows `agy-main.md` instead, which names the sections here that it needs.
 
 ## Plugin files
@@ -75,7 +75,7 @@ For the child:
 - Never read or print secret files such as `.env`, with the shell either.
 - If a command is refused or blocked, do not reach the same thing another way. If you cannot finish without it, answer
   `blocked` and name the command or host.
-- Do not run `hc`, and do not start other agents, subagents included, unless the brief asks for it.
+- Do not run `hc` or `tmux`, and do not start other agents, subagents included, unless the brief asks for it.
 
 For the main: commands the child needs go under `## commands needed` in the brief, one per `- ` line, only the first
 words and no shell symbols; hosts go under `## hosts needed`. After a change to the brief, run `permissions.py build`

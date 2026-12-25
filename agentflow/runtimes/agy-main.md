@@ -61,7 +61,7 @@ Your shell runs in a sandbox that shows only the project, /tmp and the plugin; "
 `BypassSandbox: true` from the start, one command per call, after a line saying what it is for, for git commands that write,
 scripts in <plugin>/scripts, programs installed in the home folder, and commands that need the network or a local port.
 If that is refused, do not reach the same thing another way: answer `blocked` and name the command.
-Never read or print secret files such as .env. Do not run hc or start other agents unless the brief asks for it.
+Never read or print secret files such as .env. Do not run hc or tmux, or start other agents unless the brief asks for it.
 Before you start, read "Commits" and "Skill presence" in <plugin>/runtimes/agy.md.
 ```
 - **Send:** add the new row to `FLOW.md` with the same id, then `send_message` to it, with the new record path. It wakes a

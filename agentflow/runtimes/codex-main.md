@@ -68,7 +68,7 @@ Project: <project>
 Your shell runs in a sandbox. Ask to run git commands that write (add, commit), sessions.py, and commands that need the
 network or a local port outside it from the start, one command per call, with a one-line reason.
 If that is refused, do not reach the same thing another way: answer `blocked` and name the command.
-Never read or print secret files such as .env. Do not run hc or start other agents unless the brief asks for it.
+Never read or print secret files such as .env. Do not run hc or tmux, or start other agents unless the brief asks for it.
 Before you start, read "Commits" and "Skill presence" in <plugin>/runtimes/codex.md.
 ```
 - **Wait:** `spawn_agent` returns at once, while the child still works. Call `wait_agent` with a long `timeout_ms` (10,000

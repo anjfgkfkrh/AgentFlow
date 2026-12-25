@@ -1,7 +1,7 @@
 """역할·작업별 권한 파일을 하네스(Claude Code·agy·codex) 설정으로 바꾼다.
 
 `common.json`과 역할 파일, 브리프(지시서)의 `## 필요한 명령`(`## commands needed`)·`## 필요한 접속`
-(`## hosts needed`)을 합쳐 Herdr로 띄우는 하위의 권한을 만든다.
+(`## hosts needed`)을 합쳐 따로 띄우는 하위(Herdr, tmux, headless)의 권한을 만든다.
 
 역할은 쉼표로 여럿 줄 수 있다. common.json과 역할 파일을 저마다 프로젝트 → 사용자($AGENTFLOW_HOME, 기본
 ~/.agentflow) → 플러그인에서 처음 찾은 하나로 읽는다. 단계 안에서는 `<역할>.json`이 먼저고, 없으면 implement는

@@ -146,7 +146,7 @@ codex plugin add agentflow@agentflow
 ```
 - 부를 때는 `/` 대신 `$`를 쓴다: `$agentflow:start 로그인 버튼을 누르면 500 오류가 난다`
 - 그때의 플러그인을 복사해 넣는다. 새 버전은 `codex plugin marketplace upgrade agentflow` 뒤에 `codex plugin add agentflow@agentflow`를 다시 해서 받는다.
-- 승인 창이 자주 뜬다. Codex의 샌드박스가 git 커밋, `~/.agentflow` 쓰기, 하위 띄우기를 막아서 하나씩 묻기 때문이다. 줄이는 길은 둘이고 사람이 고른다: `codex --approve-for-me`로 열어 자동 검토가 대신 답하게 하거나, 자기 Codex 폴더의 `rules/`에 허용 규칙을 적는다. 어느 쪽이든 아래 "대화에서 묻는 것"은 그대로 묻는다.
+- 승인 창이 자주 뜬다. Codex의 샌드박스가 git 커밋, `~/.agentflow` 쓰기, 하위 띄우기를 막아서 하나씩 묻기 때문이다. 줄이는 길은 둘이고 사람이 고른다: `codex --approve-for-me`로 열어 자동 검토가 대신 답하게 하거나, 자기 Codex 폴더의 `rules/`에 허용 규칙을 적는다. 어느 쪽이든 위 "대화에서 묻는 것"은 그대로 묻는다.
 - 자동 검토는 코드를 다른 회사의 AI로 보내는 것을 막을 수 있다. 메인이 길을 제안할 때 받는 회사를 적으므로, 그 제안을 승인하면 된다.
 
 ### agy를 메인으로
@@ -157,7 +157,7 @@ agy plugin install AgentFlow/agentflow
 ```
 - 부를 때는 Claude Code처럼 `/`를 쓴다: `/agentflow:start 로그인 버튼을 누르면 500 오류가 난다`
 - 그때의 플러그인을 `~/.gemini/config/plugins/agentflow`에 복사해 넣는다. 새 버전은 받아 둔 폴더에서 `git pull`을 하고 `agy plugin install`을 다시 해서 받는다.
-- agy의 셸은 샌드박스에서 돈다. 스크립트, git 커밋, 하위 띄우기 같은 명령은 메인이 샌드박스 밖에서 돌리겠다고 명령마다 청한다. `agy --mode auto`로 열면 이런 명령은 보통 창 없이 지나간다. 창이 뜨든 안 뜨든 아래 "대화에서 묻는 것"은 그대로 묻는다.
+- agy의 셸은 샌드박스에서 돈다. 스크립트, git 커밋, 하위 띄우기 같은 명령은 메인이 샌드박스 밖에서 돌리겠다고 명령마다 청한다. `agy --mode auto`로 열면 이런 명령은 보통 창 없이 지나간다. 창이 뜨든 안 뜨든 위 "대화에서 묻는 것"은 그대로 묻는다.
 - **권하는 설정:** `~/.gemini/antigravity-cli/settings.json`의 `permissions.allow`에 `read_file(<자기 홈의 절대 경로>/.agentflow)` 한 줄을 더한다. 파일을 통째로 바꾸지 말고 있는 목록에 더한다. `~` 대신 절대 경로를 쓴다.
   ```json
   {"permissions": {"allow": ["read_file(/home/<이름>/.agentflow)"]}}

@@ -2,7 +2,7 @@
 when: a child runs in Codex CLI (the seat's model is `codex`)
 
 The main reads all of this before it starts a child. The child reads "Permissions", "Commits" and "Skill presence".
-The child is started in a terminal (`herdr.md`) or, without one, as `headless.md` says.
+The child is started in a terminal (`herdr.md`, `tmux.md`) or, without one, as `headless.md` says.
 
 ## Plugin files
 Write the plugin's real absolute path wherever a doc is named: Codex expands no variables such as `${CLAUDE_PLUGIN_ROOT}`.
@@ -64,7 +64,7 @@ For the child:
 - Never read or print secret files such as `.env`. The sandbox does not stop you, so this rule is the only guard.
 - If a command is refused or blocked, do not reach the same thing another way. If you cannot finish without it, answer
   `blocked` and name the command or host.
-- Do not run `hc`, and do not start other agents unless the brief asks for it.
+- Do not run `hc` or `tmux`, and do not start other agents unless the brief asks for it.
 
 For the main:
 - Put checks that start a server, use the network or need the person's local services under `## commands needed` in the

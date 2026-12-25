@@ -1,12 +1,12 @@
 # Herdr
 when: HC_TERMINAL_ID is set, and the child runs in another harness than the main or the person wants to watch the children
 
-A child is an interactive session in its own Herdr terminal, driven with `hc`. The person can watch it and step in.
-Its answer comes back in a file, so the same steps work for every harness. The harness doc of the **child**
-(e.g. `codex.md`) gives the start command, the model names and anything that differs from this doc.
+A child is an interactive session in its own Herdr terminal, driven with `hc`. The person can watch it and step in. Its answer
+comes back in a file, so the same steps work for every harness. The harness doc of the **child** (e.g. `codex.md`) gives the
+start command, the model names and anything that differs from this doc.
 - `<t>`: the terminal name, `<name>-<no>` from `work/<name>/` and the row number in `FLOW.md`, in lowercase, at most 32
-  characters of `a-z 0-9 - _`. Replace other characters with `-` and shorten `<name>`, not `-<no>`. If the name is only
-  digits, starts with `-`, or looks like a terminal address (`t1`), put `af-` in front. Example: `login-bug-02`.
+  characters of `a-z 0-9 - _`. Replace other characters with `-` and shorten `<name>`, not `-<no>`. If the name is only digits,
+  starts with `-`, or looks like a terminal address (`t1`), put `af-` in front. Example: `login-bug-02`.
   If a live terminal already has the name, add a letter to `<name>`.
   Always write `<t>` in an `hc` command: without it, `hc` may pick another terminal.
 - `<result file>`: `<record path>.result`, as an absolute path, e.g. `<project>/work/login-bug/02-build.md.result`.
@@ -63,27 +63,27 @@ For an answer to a `question` or work sent back to the same child: `rm -f "<resu
   permission window, and permissions are the person's.
 
 ## Wait
-If the harness doc gives another way to wait, use that instead. Otherwise run `hc wait <t>`. It returns when the child
-stops, but also after 180 seconds or when a message reaches you. If your shell tool stops commands earlier than that,
-add `--timeout <seconds>` below its limit. A note from `hc` about the child is not a result.
+If the harness doc gives another way to wait, use that instead. Otherwise run `hc wait <t>`. It returns when the child stops,
+but also after 180 seconds or when a message reaches you. If your shell tool stops commands earlier than that, add
+`--timeout <seconds>` below its limit. A note from `hc` about the child is not a result.
 After each return look at `hc get <t> --json` and take the first line that holds:
 1. `status.state` is `working`: wait again.
 2. The result file exists: read it (Result).
-3. `status.state` is `blocked`: a permission or trust window. Tell the person which terminal; do not answer it yourself.
-   Wait again after they have.
+3. `status.state` is `blocked`. If its `kind` is `question`, it is a choice window of the child's own: show the person the
+   question and the options as they stand. They answer there or tell you; then, if the same window is still open, press the keys
+   it names for that option (`hc keys <t> 2`). Otherwise, or if unsure, it is a permission or trust window: tell the person
+   which terminal; do not answer it yourself. Wait again after they have answered.
 4. `state` is `finished`, or `status.state` is `error`: go to 7.
-5. `turn` is 0: still starting. Pause 10 seconds and wait again. After about a minute of this, show the person the
-   screen (`hc read <t>`), since a trust window is not always reported as `blocked`.
+5. `turn` is 0: still starting. Pause 10 seconds and wait again. After about a minute of this, show the person the screen
+   (`hc read <t>`), since a trust window is not always reported as `blocked`.
 6. You have not asked in this turn yet: send once, as in Send but keeping the text to this line: "Write your final answer, one line, to `<result file>`."
 7. The seat record was written in this turn: use its first line as the result.
-8. Otherwise show the person the screen (`hc read <t>`) and ask how to go on. A `finished` child was cut off
-   (`guide-records.md`, Resuming).
+8. Otherwise show the person the screen (`hc read <t>`) and ask how to go on. A `finished` child was cut off (`guide-records.md`, Resuming).
 
 ## End
 Only you end a child, with `hc kill <t> >/dev/null` (it prints the whole handover back), and only terminals this flow started: others may be the person's work.
-- A child that made something stays until the check of that work gives its result, because a `send-back` or a question
-  from the check goes to the same child. End it when the check passes, when the work moves to another child, or, on a
-  route with no check, when its own result is in.
+- A child that made something stays until the check of that work gives its result, because a `send-back` or a question from
+  the check goes to it. End it when the check passes, the work moves to another child, or, with no check, its own result is in.
 - If one check covers the work of several makers, end each, after `record`, when it gives a result other than `question`.
   A later `send-back` goes to a new child, or, if it asks only for a reason, to that session resumed (harness doc).
 - Any other child, such as one that checked, ends when it gives a result other than `question`.
@@ -93,8 +93,8 @@ Only you end a child, with `hc kill <t> >/dev/null` (it prints the whole handove
 have stopped long ago, so go through the list in Wait. End it before you hand its work to a new child.
 
 ## Person direct entry
-The person opens that terminal, or runs `hc attach <t>` (ctrl+\ leaves it running), and talks to the child, which then
-writes its record and the result file as usual. If it has ended, see "Resuming a session" in the harness doc.
+The person opens that terminal, or runs `hc attach <t>` (ctrl+\ leaves it running), and talks to the child, which then writes
+its record and the result file as usual. If it has ended, see "Resuming a session" in the harness doc.
 
 ## Result
 `<record path>.result` holds the child's final answer in one line. Read it, then delete it. Malformed: ask again (Wait 6).
