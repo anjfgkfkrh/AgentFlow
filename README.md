@@ -17,7 +17,7 @@ Claude Code에서 한 번 넣는다. Codex와 agy를 메인으로 쓰려면 아�
 /plugin marketplace add anjfgkfkrh/AgentFlow
 /plugin install agentflow@agentflow
 ```
-새 버전은 `/plugin marketplace update agentflow`로 받는다.
+새 버전은 터미널에서 `claude plugin marketplace update agentflow` 뒤에 `claude plugin update agentflow@agentflow`로 받고, Claude Code를 다시 연다.
 
 다른 회사의 AI를 하위로 쓰려면 그 CLI를 설치하고 로그인해 둔다(`codex login`, `agy`). 하위를 터미널 창에서 지켜보려면 Herdr(`hc`)나 tmux가 있어야 한다.
 
